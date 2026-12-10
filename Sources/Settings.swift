@@ -11,7 +11,7 @@ final class Settings {
         static let barColorMode = "barColorMode"
         static let roundCorners = "roundCorners"
         static let cornerRadius = "cornerRadius"
-        static let disabledDisplays = "disabledDisplays"
+        static let displayScope = "displayScope"
         static let barHeightAdjust = "barHeightAdjust"
         static let reservedCores = "reservedCores"
         static let pollInterval = "pollInterval"
@@ -29,7 +29,7 @@ final class Settings {
             K.barColorMode: BarColorMode.black.rawValue,
             K.roundCorners: false,
             K.cornerRadius: 10.0,       // points
-            K.disabledDisplays: [String](),
+            K.displayScope: DisplayScope.builtInOnly.rawValue,
             K.barHeightAdjust: 0,       // pixels, for fine tuning the bar edge
             K.reservedCores: 6,         // cores left free for the user when rendering in parallel
             K.pollInterval: 2.0,        // seconds, fallback check for wallpaper changes
@@ -62,9 +62,14 @@ final class Settings {
 
     var cornerRadiusPt: Double { max(0, d.double(forKey: K.cornerRadius)) }
 
-    var disabledDisplays: Set<String> {
-        get { Set(d.stringArray(forKey: K.disabledDisplays) ?? []) }
-        set { d.set(Array(newValue).sorted(), forKey: K.disabledDisplays); bump() }
+    var displayScope: DisplayScope {
+        get { DisplayScope(rawValue: d.string(forKey: K.displayScope) ?? "") ?? .builtInOnly }
+        set { d.set(newValue.rawValue, forKey: K.displayScope); bump() }
+    }
+
+    /// Whether NotchFit manages this display under the current scope.
+    func manages(_ geo: ScreenGeometry) -> Bool {
+        displayScope == .all || geo.isBuiltIn
     }
 
     var barHeightAdjustPx: Int { d.integer(forKey: K.barHeightAdjust) }

@@ -98,6 +98,12 @@ enum BarColorMode: String {
     case followFill
 }
 
+/// Which displays NotchFit manages. The notch only exists on the built-in display, so that is the default.
+enum DisplayScope: String {
+    case builtInOnly
+    case all
+}
+
 enum AppPaths {
     static let support: URL = {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]

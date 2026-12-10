@@ -157,7 +157,7 @@ final class Controller {
             intent = Intent(original: state.url.path, placement: storeSaysTile ? .tile : state.placement, fill: state.fill ?? .black)
         }
 
-        if !settings.enabled || settings.disabledDisplays.contains(geo.uuid) {
+        if !settings.enabled || !settings.manages(geo) {
             if isOurs { restore(intent, screen: screen, geo: geo, spaceID: spaceID) }
             return
         }
@@ -234,7 +234,7 @@ final class Controller {
         var queued = 0
         for screen in NSScreen.screens {
             guard let geo = Screens.geometry(for: screen, menuBars: menuBars, settings: settings),
-                  !settings.disabledDisplays.contains(geo.uuid), let ds = spaces[geo.uuid] else { continue }
+                  settings.manages(geo), let ds = spaces[geo.uuid] else { continue }
             for space in ds.all {
                 guard let c = store.choice(space: space, display: geo.uuid), c.isPlainImage, let url = c.url else { continue }
                 let intent: Intent

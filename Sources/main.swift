@@ -22,10 +22,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller.start()
     }
 
-    /// Opening NotchFit again (Finder, Spotlight, Launchpad) while it runs shows its menu at the mouse.
+    /// Opening NotchFit again while it runs does nothing; everything lives in the menu bar icon.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        menu?.popUpAtMouse()
-        return false
+        false
     }
 }
 
