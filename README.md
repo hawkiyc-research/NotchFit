@@ -114,6 +114,13 @@ defaults write io.github.hawkiyc.NotchFit pollInterval -float 2       # 檢查�
 2. 取消「Launch at Login」，再選「Quit NotchFit」。
 3. 刪除 `/Applications/NotchFit.app`，以及上表列出的檔案和資料夾。
 
+第 2 步一定要在刪除 App 之前做：登入項目只能由 NotchFit 自己取消，App 刪掉後就沒有程式能取消它。
+
+**如果已經刪掉 App，卻沒有先取消「Launch at Login」：** NotchFit 不會再被啟動，但「系統設定 > 一般 > 登入項目與延伸功能」裡可能留下一筆 NotchFit。可以這樣清除：
+
+- 在登入項目清單中選取 NotchFit，按「−」移除。
+- 如果移除不掉，把 NotchFit 重新放回 `/Applications` 並打開，在選單取消「Launch at Login」，選「Quit NotchFit」，再刪除一次。系統是用 App 識別碼記錄登入項目，裝回同一個 App 後，就能由它自己把紀錄取消。
+
 ### 從原始碼編譯
 
 需要 Xcode，或只裝 Command Line Tools（`xcode-select --install`）。這個專案沒有 Xcode 專案檔，直接用編譯腳本：
@@ -250,6 +257,13 @@ The reserved core count can also be set with the `NOTCHFIT_RESERVED_CORES` envir
 1. Turn off "Enabled" in the menu, then visit every Space once so each gets its original photo back. If you skip this, Spaces that were not restored lose their wallpaper once the processed copies are deleted.
 2. Turn off "Launch at Login", then choose "Quit NotchFit".
 3. Delete `/Applications/NotchFit.app` and the files and folders listed above.
+
+Do step 2 before deleting the app: only NotchFit itself can remove its login item, and once the app is gone nothing can.
+
+**If you already deleted the app without turning off "Launch at Login":** NotchFit will not start again, but an entry for it may remain in System Settings > General > Login Items & Extensions. To clear it:
+
+- Select NotchFit in the login items list and click "−".
+- If it cannot be removed, put NotchFit back in `/Applications` and open it, turn off "Launch at Login" in its menu, choose "Quit NotchFit", and delete it again. macOS records login items by app identifier, so the reinstalled app can remove its own entry.
 
 ### Build from source
 
