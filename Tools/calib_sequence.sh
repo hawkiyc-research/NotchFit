@@ -7,7 +7,9 @@ ROOT="${0:A:h:h}"
 PROBE="$ROOT/build/probe"
 CAL="$ROOT/build/calib"
 LOG="$CAL/seq.log"
-SHOTS="$HOME/Pictures/Screenshot"
+# Screenshot folder: $SHOTS, else the system screenshot location, else the Desktop.
+SHOTS="${SHOTS:-$(defaults read com.apple.screencapture location 2>/dev/null || echo "$HOME/Desktop")}"
+SHOTS="${SHOTS/#\~/$HOME}"
 RESTORE_FILE="$1"          # original wallpaper of this Space
 RESTORE_RGB=(${(s: :)2})   # original fill colour "r g b"
 

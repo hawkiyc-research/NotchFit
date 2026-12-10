@@ -34,6 +34,9 @@ final class RenderQueue {
         queue.name = "notchfit.render"
     }
 
+    /// File names of renders that are queued or running.
+    var pendingFileNames: Set<String> { Set(waiting.keys) }
+
     func submit(_ job: RenderJob, priority: Priority, completion: @escaping (Result<URL, Error>) -> Void) {
         let key = job.fileName
         if waiting[key] != nil {             // already rendering this exact file
@@ -90,6 +93,18 @@ final class Registry {
             records[name] = newValue
             save()
         }
+    }
+
+    /// Drops the records of the given files (one save for the whole batch).
+    func remove(_ names: [String]) {
+        var changed = false
+        for name in names where records.removeValue(forKey: name) != nil { changed = true }
+        if changed { save() }
+    }
+
+    /// Names of records whose processed file is gone (removed by hand, or by an older version).
+    func orphanedNames(existingIn folder: URL) -> [String] {
+        records.keys.filter { !FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path) }
     }
 
     private func save() {

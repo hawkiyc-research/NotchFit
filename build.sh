@@ -18,10 +18,10 @@ mkdir -p "$CACHE" "$APP/Contents/MacOS" "$APP/Contents/Resources"
   -o "$APP/Contents/MacOS/NotchFit" Sources/*.swift
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 
-# App icon, drawn by the same code as the menu bar icon (Sources/IconArt.swift).
+# App icon, drawn in code (Sources/IconArt.swift).
 "$SWIFTC" -O -swift-version 5 -parse-as-library -sdk "$SDK" -module-cache-path "$CACHE" \
   -o build/make_icon Sources/IconArt.swift Tools/make_icon.swift
-build/make_icon "$APP/Contents/Resources/AppIcon.icns" --preview build/app-icon.png --menubar build/menubar-icon.png
+build/make_icon "$APP/Contents/Resources/AppIcon.icns" --preview build/app-icon.png
 # Ad-hoc signature: required on Apple silicon, no developer account needed.
 codesign --force --sign - --timestamp=none "$APP" >/dev/null
 echo "built $APP"

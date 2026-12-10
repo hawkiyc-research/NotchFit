@@ -14,7 +14,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.autosaveName = Self.autosaveName
         super.init()
-        item.button?.image = IconArt.menuBarImage()
+        if let button = item.button {
+            button.image = NSImage(systemSymbolName: "menubar.rectangle", accessibilityDescription: "NotchFit")
+            button.image?.isTemplate = true
+        }
         let menu = NSMenu()
         menu.delegate = self
         menu.autoenablesItems = false

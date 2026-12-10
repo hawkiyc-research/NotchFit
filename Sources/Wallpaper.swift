@@ -61,6 +61,31 @@ struct WallpaperStore {
         return nil
     }
 
+    /// Names of NotchFit's processed files referenced anywhere in the store: every Space, every display and
+    /// leftover entries alike. Nested property lists stored as Data are searched too.
+    func referencedGeneratedFiles() -> Set<String> {
+        let prefix = AppPaths.generated.standardizedFileURL.path + "/"
+        var names = Set<String>()
+        func visit(_ value: Any) {
+            switch value {
+            case let dict as [String: Any]:
+                dict.values.forEach(visit)
+            case let array as [Any]:
+                array.forEach(visit)
+            case let string as String:
+                // Stored as file:// URL strings (percent-encoded) or, possibly, plain paths.
+                let path = URL(string: string).flatMap { $0.isFileURL ? $0.standardizedFileURL.path : nil } ?? string
+                if path.hasPrefix(prefix) { names.insert(URL(fileURLWithPath: path).lastPathComponent) }
+            case let data as Data:
+                if let inner = try? PropertyListSerialization.propertyList(from: data, format: nil) { visit(inner) }
+            default:
+                break
+            }
+        }
+        visit(root)
+        return names
+    }
+
     private static func plist(_ v: Any?) -> [String: Any]? {
         guard let data = v as? Data else { return nil }
         return try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]

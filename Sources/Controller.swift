@@ -21,6 +21,13 @@ final class Controller {
     private var watcher: StoreWatcher?
     private var displayWork: DispatchWorkItem?
     private var observers: [NSObjectProtocol] = []
+    /// Processed files the current settings call for, one per managed Space (from the last pre-render pass).
+    private var expectedFiles = Set<String>()
+    private var cleanupWork: DispatchWorkItem?
+    /// Wait after a pre-render pass before cleaning, so its renders and the resulting set calls can finish.
+    private let cleanupDelay: TimeInterval = 120
+    /// Files modified more recently than this are never removed.
+    private let cleanupGrace: TimeInterval = 600
 
     init(settings: Settings, registry: Registry, renders: RenderQueue) {
         self.settings = settings
@@ -232,6 +239,7 @@ final class Controller {
     func prerender(reason: String) {
         guard settings.enabled, let spaces = SpaceTracker.shared.snapshot(), let store = WallpaperStore.load() else { return }
         var queued = 0
+        var expected = Set<String>()
         for screen in NSScreen.screens {
             guard let geo = Screens.geometry(for: screen, menuBars: menuBars, settings: settings),
                   settings.manages(geo), let ds = spaces[geo.uuid] else { continue }
@@ -245,13 +253,51 @@ final class Controller {
                     guard let p = Placement.fromStoreID(c.placementID), Originals.isUsable(url), Originals.frameCount(url) == 1 else { continue }
                     intent = Intent(original: url.path, placement: p, fill: c.fill ?? .black)
                 }
-                guard let job = RenderJob.make(intent, geo, settings),
-                      !FileManager.default.fileExists(atPath: AppPaths.generated.appendingPathComponent(job.fileName).path) else { continue }
+                guard let job = RenderJob.make(intent, geo, settings) else { continue }
+                expected.insert(job.fileName)
+                guard !FileManager.default.fileExists(atPath: AppPaths.generated.appendingPathComponent(job.fileName).path) else { continue }
                 renders.submit(job, priority: .background) { _ in }
                 queued += 1
             }
         }
+        expectedFiles = expected
         if queued > 0 { Log.info("pre-rendering \(queued) wallpaper(s) for other Spaces (\(reason)) with \(renders.workers) worker(s)") }
+        scheduleCleanup()
+    }
+
+    // MARK: - Cleanup
+
+    private func scheduleCleanup() {
+        cleanupWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.cleanUnusedFiles() }
+        cleanupWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + cleanupDelay, execute: work)
+    }
+
+    /// Deletes processed files that no Space uses and the current settings do not call for. Keeps anything the
+    /// wallpaper store references (any Space, any display), the files of the last pre-render pass, renders in
+    /// progress and recently written files. Skips the pass entirely when the store cannot be read or does not
+    /// list the wallpapers on screen, since that would mean its format is not understood.
+    private func cleanUnusedFiles() {
+        guard settings.enabled, let store = WallpaperStore.load() else { return }
+        var keep = store.referencedGeneratedFiles()
+        for screen in NSScreen.screens {
+            guard let url = NSWorkspace.shared.desktopImageURL(for: screen), AppPaths.isGenerated(url) else { continue }
+            guard keep.contains(url.lastPathComponent) else {
+                // The next pre-render pass (launch, wake, display or setting change) tries again.
+                Log.info("cleanup skipped: \(url.lastPathComponent) is on screen but not found in the wallpaper store")
+                return
+            }
+        }
+        keep.formUnion(expectedFiles)
+        keep.formUnion(renders.pendingFileNames)
+        let result = Cleanup.removeUnused(in: AppPaths.generated, keeping: keep, grace: cleanupGrace)
+        let orphans = registry.orphanedNames(existingIn: AppPaths.generated).filter { !keep.contains($0) }
+        registry.remove(orphans)
+        if !result.removed.isEmpty || !orphans.isEmpty {
+            let mb = String(format: "%.1f", Double(result.bytes) / 1_048_576)
+            Log.info("cleanup: removed \(result.removed.count) unused processed file(s) (\(mb) MB), \(orphans.count) stale record(s); kept \(keep.count)")
+        }
     }
 }
 

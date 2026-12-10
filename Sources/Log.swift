@@ -3,7 +3,7 @@ import os
 
 /// Small logger: unified logging plus a plain text file (~/Library/Logs/NotchFit.log) that is easy to read.
 enum Log {
-    private static let logger = Logger(subsystem: "local.notchfit", category: "app")
+    private static let logger = Logger(subsystem: "io.github.hawkiyc.NotchFit", category: "app")
     private static let queue = DispatchQueue(label: "notchfit.log")
     private static let maxBytes: UInt64 = 2 << 20
     private static let stamp: DateFormatter = {

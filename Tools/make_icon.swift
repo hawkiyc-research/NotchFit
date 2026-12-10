@@ -3,13 +3,13 @@ import ImageIO
 import UniformTypeIdentifiers
 
 /// Writes the app icon (.icns) from the artwork in Sources/IconArt.swift.
-///   make_icon <AppIcon.icns> [--menubar <preview.png>] [--preview <icon.png>]
+///   make_icon <AppIcon.icns> [--preview <icon.png>]
 @main
 struct MakeIcon {
     static func main() {
         let args = CommandLine.arguments
         guard args.count >= 2 else {
-            print("usage: make_icon <AppIcon.icns> [--menubar <preview.png>] [--preview <icon.png>]")
+            print("usage: make_icon <AppIcon.icns> [--preview <icon.png>]")
             exit(2)
         }
         func value(_ flag: String) -> String? { args.firstIndex(of: flag).flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil } }
@@ -39,15 +39,8 @@ struct MakeIcon {
         let out = URL(fileURLWithPath: args[1])
         do { try file.write(to: out) } catch { print("cannot write \(out.path): \(error)"); exit(1) }
 
-        // Optional previews for checking the artwork by eye.
+        // Optional preview for checking the artwork by eye.
         if let path = value("--preview"), let image = render(px: 512, draw: { IconArt.drawAppIcon(in: $0) }) {
-            savePNG(image, to: URL(fileURLWithPath: path))
-        }
-        if let path = value("--menubar"), let image = render(px: 72, draw: { rect in
-            NSColor.white.setFill()
-            rect.fill()
-            IconArt.drawGlyph(in: rect, color: .black)
-        }) {
             savePNG(image, to: URL(fileURLWithPath: path))
         }
     }

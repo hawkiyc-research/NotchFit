@@ -1,6 +1,6 @@
 import Foundation
 
-/// User preferences backed by UserDefaults (domain "local.notchfit").
+/// User preferences backed by UserDefaults (domain "io.github.hawkiyc.NotchFit").
 /// One shared instance: preferences are process-wide and UserDefaults is already thread-safe.
 final class Settings {
     static let shared = Settings()
