@@ -1,0 +1,29 @@
+#!/bin/zsh
+# Builds build/NotchFit.app with the Swift compiler from Xcode or the Command Line Tools (no Xcode project).
+#   ./build.sh            release build
+#   ./build.sh --tools    also build the developer helpers in Tools/
+set -euo pipefail
+ROOT="${0:A:h}"
+cd "$ROOT"
+
+# Prefer xcrun; fall back to the Command Line Tools paths when xcrun is unavailable.
+SWIFTC="${SWIFTC:-$(xcrun -f swiftc 2>/dev/null || echo /Library/Developer/CommandLineTools/usr/bin/swiftc)}"
+SDK="${SDK:-$(xcrun --show-sdk-path 2>/dev/null || echo /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk)}"
+CACHE="${TMPDIR:-/tmp}/notchfit-module-cache"
+ARCH="$(uname -m)"
+APP="build/NotchFit.app"
+
+mkdir -p "$CACHE" "$APP/Contents/MacOS" "$APP/Contents/Resources"
+"$SWIFTC" -O -swift-version 5 -sdk "$SDK" -target "$ARCH-apple-macos14.0" -module-cache-path "$CACHE" \
+  -o "$APP/Contents/MacOS/NotchFit" Sources/*.swift
+cp Resources/Info.plist "$APP/Contents/Info.plist"
+# Ad-hoc signature: required on Apple silicon, no developer account needed.
+codesign --force --sign - --timestamp=none "$APP" >/dev/null
+echo "built $APP"
+
+if [[ "${1:-}" == "--tools" ]]; then
+  for t in probe scanline; do
+    "$SWIFTC" -O -swift-version 5 -sdk "$SDK" -module-cache-path "$CACHE" -o "build/$t" "Tools/$t.swift"
+    echo "built build/$t"
+  done
+fi
