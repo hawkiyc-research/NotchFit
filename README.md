@@ -58,14 +58,52 @@ NotchFit 是為了有瀏海或動態島的 MacBook 製作的，不適用於沒�
 
 以上在 16 吋 MacBook Pro（macOS 27.3）上，用模擬外接螢幕的 HDMI 接頭測試過，外接螢幕比例包括 16:9、16:10 和 4:3。測試只確認了 MacBook 螢幕上的結果，還沒有接上真正的外接螢幕確認。
 
-### 安裝
+### 用 Homebrew 安裝（建議）
 
-1. 到 [Releases](../../releases) 下載 `NotchFit-x.y.z.zip`，解壓縮。
+先安裝 [Homebrew](https://brew.sh/)，再執行：
+
+```bash
+brew install --cask hawkiyc-research/tap/notchfit
+```
+
+裝好之後，第一次打開需要手動允許，做法請看「[第一次打開](#第一次打開)」。
+
+**更新：**
+
+```bash
+brew update
+```
+
+```bash
+brew upgrade --cask hawkiyc-research/tap/notchfit
+```
+
+**移除：** 請先照「[解除安裝](#解除安裝)」換回原本的桌布，再執行：
+
+```bash
+brew uninstall --cask hawkiyc-research/tap/notchfit
+```
+
+- 移除時會保留設定和處理好的桌布。加上 `--zap` 會把這些檔案一起移到垃圾桶。你的原始照片不受影響。
+- 如果「應用程式」資料夾裡已經有用 ZIP 安裝的同版本 NotchFit，安裝指令加上 `--adopt`，就能交給 Homebrew 管理。
+- 版本與指令也可以在[套件頁面](https://hawkiyc-research.github.io/homebrew-tap/cask/notchfit/)查看。
+
+### 下載 ZIP 安裝
+
+1. 到 [GitHub Releases](https://github.com/hawkiyc-research/NotchFit/releases) 下載 `NotchFit-x.y.z.zip`，解壓縮。
 2. 把 `NotchFit.app` 移到 **「應用程式」資料夾（/Applications）**。請務必放在這裡：在 macOS 27 上，放在其他位置的 App，系統不會記住它的選單列圖示，圖示可能一直被藏起來。
-3. 打開 NotchFit。這個 App 沒有 Apple 開發者簽章，第一次打開時 macOS 會擋下來：
-   - 到「系統設定 > 隱私權與安全性」，在下方找到 NotchFit，按「強制打開」。
-   - 或在終端機執行：`xattr -dr com.apple.quarantine /Applications/NotchFit.app`
-4. 打開後，選單列會出現 NotchFit 的圖示。
+
+更新時，先在選單選「Quit NotchFit」，再用新版取代舊的 `NotchFit.app`。
+
+### 第一次打開
+
+這個 App 沒有經過 Apple 公證。用 Homebrew 或 ZIP 安裝時，macOS 會阻擋第一次打開：
+
+1. 打開 NotchFit，出現警告後先關閉警告。
+2. 到「系統設定 > 隱私權與安全性」，找到 NotchFit，按「強制打開」。也可以改在終端機執行 `xattr -dr com.apple.quarantine /Applications/NotchFit.app`，再打開一次。
+3. 打開後，選單列會出現 NotchFit 的圖示。更新到新版本後，可能需要再允許一次。
+
+如果 macOS 顯示的是惡意軟體或檔案損毀警告，請不要繼續打開。
 
 如果你用選單列圖示管理工具（例如 Bartender、Ice、BuhoBarX），新圖示可能被自動收進隱藏區，請在工具裡把它移到可見區。
 
@@ -107,7 +145,7 @@ NotchFit 是為了有瀏海或動態島的 MacBook 製作的，不適用於沒�
 - **不支援的桌布類型**：Apple 內建的動態桌布和空拍桌布、「照片」App 的相簿、自動輪播，以及含多張影像的動態 HEIC 檔。NotchFit 只處理單張的一般照片檔。
 - **「並排顯示」的照片處理後，系統設定會顯示成「置中」。** macOS 不允許 App 設定「並排顯示」，所以處理版是以「置中」方式套用；畫面上看到的仍然是並排效果。
 - **用到 macOS 未公開的部分。** NotchFit 會唯讀系統的桌布紀錄檔，並透過未公開的介面取得選單列高度和各桌面的資訊，後者用來偵測「並排顯示」和預先處理其他桌面。日後 macOS 更新可能改變這些行為。查不到選單列高度時，會改為測量選單列視窗；讀不到桌面資訊時，會退回只處理目前的桌面。
-- **App 沒有 Apple 開發者簽章**，第一次打開需要手動允許，見上面的「安裝」。
+- **App 沒有 Apple 開發者簽章**，第一次打開需要手動允許，請看「[第一次打開](#第一次打開)」。
 
 ### 進階設定
 
@@ -139,7 +177,9 @@ defaults write io.github.hawkiyc.NotchFit pollInterval -float 2       # 檢查�
 
 1. 在選單取消「Enabled」，然後把每個桌面都切過一次，讓它們換回原本的照片。如果跳過這一步，刪掉處理版之後，還沒換回來的桌面會找不到桌布。
 2. 取消「Launch at Login」，再選「Quit NotchFit」。
-3. 刪除 `/Applications/NotchFit.app`，以及上表列出的檔案和資料夾。
+3. 刪除 App 和它的檔案：
+   - 用 Homebrew 安裝的：執行 `brew uninstall --cask --zap hawkiyc-research/tap/notchfit`。`--zap` 會把上表列出的檔案和資料夾一起移到垃圾桶；不加 `--zap` 就只移除 App。
+   - 用 ZIP 安裝的：刪除 `/Applications/NotchFit.app`，以及上表列出的檔案和資料夾。
 
 第 2 步一定要在刪除 App 之前做：登入項目只能由 NotchFit 自己取消，App 刪掉後就沒有程式能取消它。
 
@@ -174,7 +214,17 @@ open /Applications/NotchFit.app
 | `Sources/StatusMenu.swift` | 選單列圖示與選單 |
 | `Sources/Settings.swift`、`Model.swift`、`Log.swift` | 設定、資料型別、紀錄 |
 | `Sources/IconArt.swift`、`Tools/make_icon.swift` | 用程式繪製 App 圖示並產生 `.icns` |
+| `build.sh` | 編譯並產生 `build/NotchFit.app` |
+| `package_release.sh` | 把編譯好的 App 打包成發布用的 ZIP，並顯示 SHA-256 |
+| `.github/workflows/` | 發布正式版後通知 Homebrew 倉庫更新版本 |
 | `Tools/` | 開發時用的量測工具：`probe`（螢幕與桌布資訊）、`scanline`（量測截圖）、`calib_sequence.sh`（校正流程）、`store_lookup.py`（查桌布紀錄） |
+
+### 發布新版本
+
+1. 修改 `Resources/Info.plist` 的 `CFBundleShortVersionString` 和 `CFBundleVersion`。
+2. 依序執行 `./build.sh` 和 `./package_release.sh`。
+3. 建立 `vX.Y.Z` 標籤，並在 GitHub Release 附上 `NotchFit-X.Y.Z.zip`。已經發布的檔案不要再更換，需要修正時請發布新版本。
+4. 正式版發布後，`.github/workflows` 裡的流程會通知 [homebrew-tap](https://github.com/hawkiyc-research/homebrew-tap) 核對並更新版本。倉庫變數 `TAP_APP_CLIENT_ID` 沒有設定時，會略過通知。
 
 ### 授權
 
@@ -229,14 +279,52 @@ While mirroring, both screens show the same picture, so the menu bar looks the s
 
 This was tested on a 16-inch MacBook Pro (macOS 27.3) with an HDMI dummy plug standing in for the external display, at 16:9, 16:10 and 4:3. Only the result on the MacBook's own screen was checked; it has not been confirmed on a real external display.
 
-### Install
+### Install with Homebrew (recommended)
 
-1. Download `NotchFit-x.y.z.zip` from [Releases](../../releases) and unzip it.
+Install [Homebrew](https://brew.sh/) first, then run:
+
+```bash
+brew install --cask hawkiyc-research/tap/notchfit
+```
+
+The first launch has to be allowed by hand. See [First launch](#first-launch).
+
+**Update:**
+
+```bash
+brew update
+```
+
+```bash
+brew upgrade --cask hawkiyc-research/tap/notchfit
+```
+
+**Remove:** follow [Uninstall](#uninstall) first to get your original wallpapers back, then run:
+
+```bash
+brew uninstall --cask hawkiyc-research/tap/notchfit
+```
+
+- Removing the app keeps its settings and the processed wallpapers. Add `--zap` to move them to the Trash as well. Your original photos are not affected.
+- If the Applications folder already holds the same version installed from the ZIP, add `--adopt` to the install command and Homebrew takes over managing it.
+- The version and commands are also on the [package page](https://hawkiyc-research.github.io/homebrew-tap/en/cask/notchfit/).
+
+### Install from the ZIP
+
+1. Download `NotchFit-x.y.z.zip` from [GitHub Releases](https://github.com/hawkiyc-research/NotchFit/releases) and unzip it.
 2. Move `NotchFit.app` to the **Applications folder (/Applications)**. Put it there and nowhere else: on macOS 27, the menu bar does not remember the icon of an app stored elsewhere, and the icon may stay hidden.
-3. Open NotchFit. The app is not signed with an Apple Developer ID, so macOS blocks it the first time:
-   - Open System Settings > Privacy & Security, find NotchFit near the bottom and click "Open Anyway".
-   - Or run in Terminal: `xattr -dr com.apple.quarantine /Applications/NotchFit.app`
-4. Once it is running, the NotchFit icon appears in the menu bar.
+
+To update, choose "Quit NotchFit" in the menu, then replace the old `NotchFit.app` with the new one.
+
+### First launch
+
+The app has not been notarized by Apple. Whether you installed it with Homebrew or from the ZIP, macOS blocks the first launch:
+
+1. Open NotchFit and close the warning that appears.
+2. In System Settings > Privacy & Security, find NotchFit and click "Open Anyway". Or run `xattr -dr com.apple.quarantine /Applications/NotchFit.app` in Terminal instead, then open it again.
+3. Once it is running, the NotchFit icon appears in the menu bar. You may need to allow it again after an update.
+
+If macOS warns about malware or a damaged file, do not open the app.
 
 If you use a menu bar manager (Bartender, Ice, BuhoBarX and the like), it may put the new icon in its hidden section. Move it to the visible section there.
 
@@ -278,7 +366,7 @@ Background rendering runs in parallel on "CPU cores − 6" workers, leaving 6 co
 - **Unsupported wallpapers**: Apple's built-in dynamic and aerial wallpapers, Photos albums, automatic rotation, and dynamic HEIC files with several images. NotchFit only handles single still photos.
 - **Tile shows as Center in System Settings after processing.** macOS does not let apps set Tile, so the processed copy is applied with Center; the screen still shows the tiled picture.
 - **Undocumented parts of macOS are used.** NotchFit reads the system's wallpaper store (read only) and uses private interfaces to get the menu bar height and to list Spaces; the latter is needed to detect Tile and to pre-render other Spaces. Future macOS updates may change these. If the menu bar height cannot be read, NotchFit measures the menu bar window instead; if Spaces cannot be read, it handles only the current Space.
-- **The app is not signed with a Developer ID**, so it has to be allowed by hand the first time (see Install).
+- **The app is not signed with a Developer ID**, so it has to be allowed by hand the first time. See [First launch](#first-launch).
 
 ### Advanced settings
 
@@ -310,7 +398,9 @@ Open an [issue](../../issues) and attach the log, `~/Library/Logs/NotchFit.log`.
 
 1. Turn off "Enabled" in the menu, then visit every Space once so each gets its original photo back. If you skip this, Spaces that were not restored lose their wallpaper once the processed copies are deleted.
 2. Turn off "Launch at Login", then choose "Quit NotchFit".
-3. Delete `/Applications/NotchFit.app` and the files and folders listed above.
+3. Delete the app and its files:
+   - Installed with Homebrew: run `brew uninstall --cask --zap hawkiyc-research/tap/notchfit`. `--zap` also moves the files and folders listed above to the Trash; without it, only the app is removed.
+   - Installed from the ZIP: delete `/Applications/NotchFit.app` and the files and folders listed above.
 
 Do step 2 before deleting the app: only NotchFit itself can remove its login item, and once the app is gone nothing can.
 
@@ -345,7 +435,17 @@ open /Applications/NotchFit.app
 | `Sources/StatusMenu.swift` | Menu bar icon and menu |
 | `Sources/Settings.swift`, `Model.swift`, `Log.swift` | Settings, data types, logging |
 | `Sources/IconArt.swift`, `Tools/make_icon.swift` | Draws the app icon in code and writes the `.icns` |
+| `build.sh` | Compiles and assembles `build/NotchFit.app` |
+| `package_release.sh` | Packs the built app into the release ZIP and prints its SHA-256 |
+| `.github/workflows/` | Asks the Homebrew tap to update its version after a stable release |
 | `Tools/` | Development helpers: `probe` (screen and wallpaper info), `scanline` (measures screenshots), `calib_sequence.sh` (calibration run), `store_lookup.py` (wallpaper store lookup) |
+
+### Releasing a new version
+
+1. Update `CFBundleShortVersionString` and `CFBundleVersion` in `Resources/Info.plist`.
+2. Run `./build.sh`, then `./package_release.sh`.
+3. Create the `vX.Y.Z` tag and attach `NotchFit-X.Y.Z.zip` to the GitHub Release. Never replace a published file; release a new version to fix it.
+4. Once a stable release is published, the workflows in `.github/workflows` ask [homebrew-tap](https://github.com/hawkiyc-research/homebrew-tap) to verify it and update its version. Without the repository variable `TAP_APP_CLIENT_ID`, this notice is skipped.
 
 ### License
 
