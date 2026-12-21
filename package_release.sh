@@ -1,0 +1,41 @@
+#!/bin/zsh
+# Packs the built app into the ZIP that is attached to a GitHub Release.
+#   ./build.sh && ./package_release.sh
+# DIST_DIR sets the folder that holds NotchFit.app and receives the ZIP (default: build).
+#
+# The version comes from the built app. The Homebrew tap expects this exact file
+# name, a single app at the top level and an arm64 executable.
+set -euo pipefail
+ROOT="${0:A:h}"
+cd "$ROOT"
+
+DIST_DIR="${DIST_DIR:-build}"
+APP="$DIST_DIR/NotchFit.app"
+BINARY="$APP/Contents/MacOS/NotchFit"
+
+[[ -d "$APP" ]] || { echo "Build the app first: ./build.sh" >&2; exit 1; }
+
+plist_version() { /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$1"; }
+VERSION="$(plist_version "$APP/Contents/Info.plist")"
+if [[ "$VERSION" != "$(plist_version Resources/Info.plist)" ]]; then
+  echo "The built app is version $VERSION, not the one in Resources/Info.plist. Build it again." >&2
+  exit 1
+fi
+if [[ "$(file -b "$BINARY")" != *arm64* ]]; then
+  echo "The release ZIP needs an arm64 build (Apple silicon)." >&2
+  exit 1
+fi
+if grep -qaF "$HOME/" "$BINARY"; then
+  echo "The executable contains paths of this Mac. Not packing it." >&2
+  exit 1
+fi
+codesign --verify --deep --strict "$APP"
+
+ZIP="$DIST_DIR/NotchFit-$VERSION.zip"
+# A published file must never change, so do not replace an existing one silently.
+[[ ! -e "$ZIP" ]] || { echo "$ZIP already exists. Move it away first." >&2; exit 1; }
+
+# Leave out Finder metadata; the signature is stored in regular files.
+ditto -c -k --norsrc --noextattr --noqtn --keepParent "$APP" "$ZIP"
+echo "packed $ZIP"
+shasum -a 256 "$ZIP"
