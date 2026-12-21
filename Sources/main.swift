@@ -16,10 +16,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let settings = Settings.shared
         let workers = RenderQueue.workerCount(reservedCores: settings.reservedCores)
         Log.info("NotchFit started (\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev")); render workers=\(workers.count) [\(workers.reason)]")
+        Log.info("Mac model \(Self.macModel), macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
         let controller = Controller(settings: settings, registry: Registry(), renders: RenderQueue(workers: workers.count))
         self.controller = controller
         menu = StatusMenu(settings: settings) { [weak controller] what in controller?.settingsChanged(what) }
         controller.start()
+    }
+
+    /// Model identifier such as "Mac17,8"; only written to the log.
+    private static var macModel: String {
+        var size = 0
+        guard sysctlbyname("hw.model", nil, &size, nil, 0) == 0, size > 0 else { return "unknown" }
+        var buffer = [CChar](repeating: 0, count: size)
+        return sysctlbyname("hw.model", &buffer, &size, nil, 0) == 0 ? String(cString: buffer) : "unknown"
     }
 
     /// Opening NotchFit again while it runs does nothing; everything lives in the menu bar icon.

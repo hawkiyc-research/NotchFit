@@ -26,16 +26,37 @@ NotchFit 是一個常駐在選單列的小工具。它把選單列那一條變�
 - **黑色選單列**：選單列那一條塗成黑色，瀏海看不出來。
 - **照片排在選單列下方**（可關閉）：依照你在系統設定選的縮放方式排版，只是排版範圍改成選單列以下。支援「填滿螢幕」、「縮放以符合螢幕」、「延展以填滿螢幕」、「置中」、「並排顯示」五種縮放方式和填充色。關閉這個選項時，照片照系統原本的方式鋪滿整個螢幕，黑色長條直接蓋在上方。
 - **選單列顏色**：可選純黑，或跟隨系統設定裡這張桌布的填充色。在系統設定改了填充色，NotchFit 會自動跟著更新。
-- **圓角**：把畫面四個角畫成圓角。
+- **圓角**：把選單列下方桌布的左上角和右上角畫成圓角。
 - **多個桌面（Spaces）**：每個桌面各自處理。切換桌面、換照片、改縮放方式、改解析度、從睡眠喚醒時都會自動更新。
+- **自動配合機型和解析度**：選單列高度直接向 macOS 查詢，換機型或改解析度都不需要手動調整。
 - **螢幕範圍**：可選只處理 MacBook 內建螢幕（預設），或處理所有螢幕。
 - **登入時自動啟動**。
 - **不改動原始照片**：處理好的檔案另外存放，沒有任何桌面在用的舊檔案會自動清除。
 
 ### 系統需求
 
-- macOS 14 或更新版本，建議用在有瀏海的 MacBook。
-- 目前只在 macOS 27（Apple 晶片的 MacBook Pro）上測試過，在 macOS 14 到 26 上未經測試。
+- macOS 27 或更新版本。
+- Apple 晶片的 Mac。
+- 螢幕有鏡頭開孔的 MacBook（瀏海或動態島）。
+
+目前只在 16 吋、有瀏海的 MacBook Pro 上測試過。動態島機型尚未實測。
+
+### 沒有瀏海的 Mac 和外接螢幕
+
+NotchFit 是為了有瀏海或動態島的 MacBook 製作的，不適用於沒有鏡頭開孔的機型，例如 M1 MacBook Air 和 iMac。
+
+如果仍然安裝在這些機型上，內建螢幕和外接螢幕的處理方式相同：選單列那一條會塗成黑色（或桌布的填充色），照片依照你在系統設定選的縮放方式排版。「Fit Wallpaper Below Menu Bar」決定照片上緣貼齊選單列下緣，還是鋪滿整個螢幕。
+
+外接螢幕只有在「Screens」選「All Screens」時才會處理。沒有選單列的外接螢幕不會處理：關閉「系統設定 > 桌面與 Dock」的「顯示器有單獨的空間」時，只有主螢幕有選單列。
+
+### 鏡像輸出
+
+鏡像輸出時，兩台螢幕顯示同一張畫面，選單列的樣子也會相同。NotchFit 的處理方式，取決於「系統設定 > 顯示器」的「最佳化」選了哪一台：
+
+- **MacBook 內建螢幕**：和沒有鏡像時一樣處理。外接螢幕顯示同一張畫面，所以選單列那一條也會是黑色（或桌布的填充色）。
+- **外接螢幕**：當成外接螢幕處理。「Screens」選「MacBook Screen Only」時不處理，兩台螢幕都顯示原本的桌布；選「All Screens」時，兩台螢幕的選單列那一條都會塗色。這時 macOS 會把畫面放在 MacBook 的瀏海下方，不論有沒有處理，瀏海都不會擋到畫面。
+
+鏡像輸出尚未在實機上測試。
 
 ### 安裝
 
@@ -47,6 +68,8 @@ NotchFit 是一個常駐在選單列的小工具。它把選單列那一條變�
 4. 打開後，選單列會出現 NotchFit 的圖示。
 
 如果你用選單列圖示管理工具（例如 Bartender、Ice、BuhoBarX），新圖示可能被自動收進隱藏區，請在工具裡把它移到可見區。
+
+**不建議同時使用其他瀏海工具**，例如 TopNotch 這類隱藏瀏海的 App，或在瀏海周圍顯示內容的 App。它們可能同時更換桌布，或在選單列上疊加自己的畫面，造成顯示異常。安裝 NotchFit 前，請先結束並移除這些工具。
 
 ### 建議的系統設定
 
@@ -64,7 +87,7 @@ NotchFit 是一個常駐在選單列的小工具。它把選單列那一條變�
 | Enabled | 總開關。關閉後，各桌面會換回原本的照片 | 開 |
 | Fit Wallpaper Below Menu Bar | 開：照片排在選單列以下。關：照片鋪滿整個螢幕，黑條蓋在上方 | 開 |
 | Menu Bar Color | Black（純黑），或 Wallpaper Fill Color（跟隨系統設定的填充色） | Black |
-| Rounded Corners | 畫面四角畫成圓角 | 關 |
+| Rounded Corners | 選單列下方桌布的左上角和右上角畫成圓角 | 關 |
 | Screens | MacBook Screen Only（只處理內建螢幕），或 All Screens（所有螢幕） | MacBook Screen Only |
 | Launch at Login | 登入時自動啟動 | 關 |
 | Quit NotchFit | 結束程式 | |
@@ -83,7 +106,7 @@ NotchFit 是一個常駐在選單列的小工具。它把選單列那一條變�
 - **macOS 只允許 App 設定「目前顯示中」那個桌面的桌布。** 所以設定變更後，每個桌面要等你第一次切過去才會更新，那一下會短暫看到原圖。
 - **不支援的桌布類型**：Apple 內建的動態桌布和空拍桌布、「照片」App 的相簿、自動輪播，以及含多張影像的動態 HEIC 檔。NotchFit 只處理單張的一般照片檔。
 - **「並排顯示」的照片處理後，系統設定會顯示成「置中」。** macOS 不允許 App 設定「並排顯示」，所以處理版是以「置中」方式套用；畫面上看到的仍然是並排效果。
-- **用到 macOS 未公開的部分。** NotchFit 會唯讀系統的桌布紀錄檔，並透過未公開的介面取得各桌面的資訊，用來偵測「並排顯示」和預先處理其他桌面。日後 macOS 更新可能改變這些行為；讀不到時會退回只處理目前的桌面。
+- **用到 macOS 未公開的部分。** NotchFit 會唯讀系統的桌布紀錄檔，並透過未公開的介面取得選單列高度和各桌面的資訊，後者用來偵測「並排顯示」和預先處理其他桌面。日後 macOS 更新可能改變這些行為。查不到選單列高度時，會改為測量選單列視窗；讀不到桌面資訊時，會退回只處理目前的桌面。
 - **App 沒有 Apple 開發者簽章**，第一次打開需要手動允許，見上面的「安裝」。
 
 ### 進階設定
@@ -98,6 +121,10 @@ defaults write io.github.hawkiyc.NotchFit pollInterval -float 2       # 檢查�
 ```
 
 保留核心數也可以用環境變數 `NOTCHFIT_RESERVED_CORES` 指定。
+
+### 回報問題
+
+請到 [Issues](../../issues) 回報，並附上執行紀錄 `~/Library/Logs/NotchFit.log`。裡面有 Mac 機型、解析度、鏡頭開孔大小和選單列高度，也會有你的桌布檔名，有時是完整路徑，張貼前可以先檢查內容。
 
 ### 檔案位置
 
@@ -170,16 +197,37 @@ You keep choosing photos, placement and fill colour in System Settings > Wallpap
 - **Black menu bar**: the menu bar strip is painted black, so the notch disappears.
 - **Wallpaper below the menu bar** (can be turned off): the picture follows the placement you chose in System Settings, laid out in the area below the menu bar. Fill Screen, Fit to Screen, Stretch to Fill Screen, Center and Tile are supported, along with the fill colour. With the option off, the picture covers the whole screen as macOS normally lays it out, and the black bar is painted over it.
 - **Menu bar colour**: pure black, or the fill colour chosen for the wallpaper in System Settings. When you change the fill colour there, NotchFit follows.
-- **Rounded corners**: rounds the four corners of the screen.
+- **Rounded corners**: rounds the top left and top right corners of the wallpaper below the menu bar.
 - **Multiple Spaces**: every Space is handled separately. Switching Spaces, changing the photo, the placement or the resolution, and waking from sleep all trigger an update.
+- **Adapts to the Mac and the resolution**: the menu bar height is read from macOS, so nothing needs adjusting on another model or after a resolution change.
 - **Screens**: the built-in MacBook screen only (default), or all screens.
 - **Launch at login**.
 - **Originals are never modified**: processed copies are stored separately, and old copies that no Space uses are removed automatically.
 
 ### Requirements
 
-- macOS 14 or later. Intended for MacBooks with a notch.
-- So far tested only on macOS 27 (Apple silicon MacBook Pro). macOS 14 to 26 are untested.
+- macOS 27 or later.
+- A Mac with Apple silicon.
+- A MacBook whose screen has a camera cutout (a notch or the Dynamic Island).
+
+So far tested only on a 16-inch MacBook Pro with a notch. Models with the Dynamic Island are untested.
+
+### Macs without a notch, and external displays
+
+NotchFit is made for MacBooks with a notch or the Dynamic Island. It is not intended for Macs without a camera cutout, such as the M1 MacBook Air and the iMac.
+
+If you install it on one of these anyway, the built-in screen is handled the same way as an external display: the menu bar strip is painted black (or in the wallpaper's fill colour), and the photo follows the placement chosen in System Settings. "Fit Wallpaper Below Menu Bar" decides whether the photo starts at the bottom edge of the menu bar or covers the whole screen.
+
+External displays are handled only when Screens is set to All Screens. A display without a menu bar is left alone: when "Displays have separate Spaces" is off in System Settings > Desktop & Dock, only the main display has a menu bar.
+
+### Display mirroring
+
+While mirroring, both screens show the same picture, so the menu bar looks the same on both. What NotchFit does depends on which display is chosen under "Optimize for" in System Settings > Displays:
+
+- **The built-in MacBook screen**: handled as it is without mirroring. The external display shows the same picture, so its menu bar strip is black (or in the wallpaper's fill colour) too.
+- **The external display**: handled as an external display. With Screens set to MacBook Screen Only, nothing is changed and both screens show the original wallpaper; with All Screens, the menu bar strip is painted on both. macOS places the picture below the MacBook's notch in this case, so the notch does not cover it either way.
+
+Mirroring has not been tested on real hardware yet.
 
 ### Install
 
@@ -191,6 +239,8 @@ You keep choosing photos, placement and fill colour in System Settings > Wallpap
 4. Once it is running, the NotchFit icon appears in the menu bar.
 
 If you use a menu bar manager (Bartender, Ice, BuhoBarX and the like), it may put the new icon in its hidden section. Move it to the visible section there.
+
+**Using other notch tools alongside NotchFit is not recommended.** This covers apps that hide the notch, such as TopNotch, and apps that show content around it. They may change the wallpaper too or draw over the menu bar, which can cause display problems. Quit and remove them before installing NotchFit.
 
 ### Recommended system settings
 
@@ -208,7 +258,7 @@ Photos, placement and fill colour are set in System Settings > Wallpaper, and No
 | Enabled | Master switch. When turned off, each Space gets its original photo back | On |
 | Fit Wallpaper Below Menu Bar | On: lay the picture out below the menu bar. Off: cover the whole screen and paint the bar over it | On |
 | Menu Bar Color | Black, or Wallpaper Fill Color (follows the fill colour in System Settings) | Black |
-| Rounded Corners | Round the four corners of the screen | Off |
+| Rounded Corners | Round the top left and top right corners of the wallpaper below the menu bar | Off |
 | Screens | MacBook Screen Only (built-in display), or All Screens | MacBook Screen Only |
 | Launch at Login | Start NotchFit when you log in | Off |
 | Quit NotchFit | Quit the app | |
@@ -227,7 +277,7 @@ Background rendering runs in parallel on "CPU cores − 6" workers, leaving 6 co
 - **macOS only lets apps set the wallpaper of the Space currently shown.** After a change, each Space updates the first time you switch to it, and the original photo shows briefly at that moment.
 - **Unsupported wallpapers**: Apple's built-in dynamic and aerial wallpapers, Photos albums, automatic rotation, and dynamic HEIC files with several images. NotchFit only handles single still photos.
 - **Tile shows as Center in System Settings after processing.** macOS does not let apps set Tile, so the processed copy is applied with Center; the screen still shows the tiled picture.
-- **Undocumented parts of macOS are used.** NotchFit reads the system's wallpaper store (read only) and uses private interfaces to list Spaces, which it needs to detect Tile and to pre-render other Spaces. Future macOS updates may change these; when they cannot be read, NotchFit falls back to handling only the current Space.
+- **Undocumented parts of macOS are used.** NotchFit reads the system's wallpaper store (read only) and uses private interfaces to get the menu bar height and to list Spaces; the latter is needed to detect Tile and to pre-render other Spaces. Future macOS updates may change these. If the menu bar height cannot be read, NotchFit measures the menu bar window instead; if Spaces cannot be read, it handles only the current Space.
 - **The app is not signed with a Developer ID**, so it has to be allowed by hand the first time (see Install).
 
 ### Advanced settings
@@ -242,6 +292,10 @@ defaults write io.github.hawkiyc.NotchFit pollInterval -float 2       # wallpape
 ```
 
 The reserved core count can also be set with the `NOTCHFIT_RESERVED_CORES` environment variable.
+
+### Reporting problems
+
+Open an [issue](../../issues) and attach the log, `~/Library/Logs/NotchFit.log`. It records the Mac model, resolution, camera cutout size and menu bar height. It also contains the file names of your wallpapers, sometimes with their full paths, so you may want to check it before posting.
 
 ### File locations
 

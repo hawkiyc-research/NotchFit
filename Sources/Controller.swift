@@ -10,7 +10,7 @@ final class Controller {
     private let registry: Registry
     private let renders: RenderQueue
 
-    private var menuBars: [CGDirectDisplayID: CGFloat] = [:]
+    private var lastGeometry: [String: ScreenGeometry] = [:]
     private var lastSignature: [String: String] = [:]
     private var lastApply: [String: (original: String, at: Date)] = [:]
     private var lastNote: [String: String] = [:]
@@ -36,7 +36,6 @@ final class Controller {
     }
 
     func start() {
-        menuBars = Screens.menuBarHeights()
         let ws = NSWorkspace.shared.notificationCenter
         observers.append(ws.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
             self?.requestEvaluate(force: true, reason: "space changed")
@@ -92,7 +91,6 @@ final class Controller {
     }
 
     private func displaysChanged(reason: String) {
-        menuBars = Screens.menuBarHeights()
         lastSignature.removeAll()
         requestEvaluate(force: true, reason: reason)
         prerender(reason: reason)
@@ -115,8 +113,12 @@ final class Controller {
 
     private func evaluate(_ screen: NSScreen, spaces: [String: SpaceTracker.DisplaySpaces]?,
                           store: () -> WallpaperStore?, force: Bool) {
-        guard let geo = Screens.geometry(for: screen, menuBars: menuBars, settings: settings),
+        guard let geo = Screens.geometry(for: screen, settings: settings),
               let state = WorkspaceState.read(screen) else { return }
+        if lastGeometry[geo.uuid] != geo {
+            lastGeometry[geo.uuid] = geo
+            Log.info("[\(geo.name)] \(geo.summary)")
+        }
         let spaceID = spaces?[geo.uuid]?.current
         let signature = [spaceID ?? "-", state.signature, "\(geo.pixelWidth)x\(geo.pixelHeight)",
                          "\(geo.barHeightPx)", "\(settings.revision)"].joined(separator: "|")
@@ -241,7 +243,7 @@ final class Controller {
         var queued = 0
         var expected = Set<String>()
         for screen in NSScreen.screens {
-            guard let geo = Screens.geometry(for: screen, menuBars: menuBars, settings: settings),
+            guard let geo = Screens.geometry(for: screen, settings: settings),
                   settings.manages(geo), let ds = spaces[geo.uuid] else { continue }
             for space in ds.all {
                 guard let c = store.choice(space: space, display: geo.uuid), c.isPlainImage, let url = c.url else { continue }

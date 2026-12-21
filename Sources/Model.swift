@@ -98,7 +98,7 @@ enum BarColorMode: String {
     case followFill
 }
 
-/// Which displays NotchFit manages. The notch only exists on the built-in display, so that is the default.
+/// Which displays NotchFit manages. A camera cutout only exists on the built-in display, so that is the default.
 enum DisplayScope: String {
     case builtInOnly
     case all

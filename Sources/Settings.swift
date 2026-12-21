@@ -15,7 +15,6 @@ final class Settings {
         static let barHeightAdjust = "barHeightAdjust"
         static let reservedCores = "reservedCores"
         static let pollInterval = "pollInterval"
-        static let menuBarHeights = "menuBarHeights"
     }
 
     private let d = UserDefaults.standard
@@ -67,9 +66,10 @@ final class Settings {
         set { d.set(newValue.rawValue, forKey: K.displayScope); bump() }
     }
 
-    /// Whether NotchFit manages this display under the current scope.
+    /// Whether NotchFit manages this display under the current scope. A built-in screen without a cutout is
+    /// handled like any other; a display without a menu bar has nothing to fit the wallpaper to.
     func manages(_ geo: ScreenGeometry) -> Bool {
-        displayScope == .all || geo.isBuiltIn
+        geo.hasMenuBar && (displayScope == .all || geo.isBuiltIn)
     }
 
     var barHeightAdjustPx: Int { d.integer(forKey: K.barHeightAdjust) }
@@ -81,16 +81,4 @@ final class Settings {
     }
 
     var pollInterval: TimeInterval { max(0.5, d.double(forKey: K.pollInterval)) }
-
-    /// Last menu bar height (points) seen per display UUID, used while the menu bar is hidden.
-    func cachedMenuBarHeight(_ display: String) -> Double? {
-        (d.dictionary(forKey: K.menuBarHeights) as? [String: Double])?[display]
-    }
-
-    func cacheMenuBarHeight(_ display: String, _ value: Double) {
-        var all = (d.dictionary(forKey: K.menuBarHeights) as? [String: Double]) ?? [:]
-        guard all[display] != value else { return }
-        all[display] = value
-        d.set(all, forKey: K.menuBarHeights)
-    }
 }

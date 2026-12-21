@@ -14,7 +14,7 @@ ARCH="$(uname -m)"
 APP="build/NotchFit.app"
 
 mkdir -p "$CACHE" "$APP/Contents/MacOS" "$APP/Contents/Resources"
-"$SWIFTC" -O -swift-version 5 -sdk "$SDK" -target "$ARCH-apple-macos14.0" -module-cache-path "$CACHE" \
+"$SWIFTC" -O -swift-version 5 -sdk "$SDK" -target "$ARCH-apple-macos27.0" -module-cache-path "$CACHE" \
   -o "$APP/Contents/MacOS/NotchFit" Sources/*.swift
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 

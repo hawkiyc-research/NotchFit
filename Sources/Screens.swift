@@ -9,8 +9,22 @@ struct ScreenGeometry: Equatable {
     let scale: CGFloat
     let pixelWidth: Int
     let pixelHeight: Int
+    /// False only for secondary displays while "Displays have separate Spaces" is off.
+    let hasMenuBar: Bool
     let menuBarHeightPt: CGFloat
+    /// Where the menu bar height came from, for the log.
+    let menuBarSource: String
+    /// Size of the camera cutout in points; zero when the screen has none (or the current resolution avoids it).
+    let cutoutPt: CGSize
     let barHeightPx: Int
+
+    /// One line for the log, so that a problem on another Mac model can be diagnosed from its log alone.
+    var summary: String {
+        func n(_ v: CGFloat) -> String { String(format: "%g", Double(v)) }
+        return "\(isBuiltIn ? "built-in" : "external") \(n(CGFloat(pixelWidth) / scale))x\(n(CGFloat(pixelHeight) / scale))pt @\(n(scale))x "
+            + "(\(pixelWidth)x\(pixelHeight)px), cutout \(cutoutPt == .zero ? "none" : "\(n(cutoutPt.width))x\(n(cutoutPt.height))pt"), "
+            + (hasMenuBar ? "menu bar \(n(menuBarHeightPt))pt from \(menuBarSource), bar \(barHeightPx)px" : "no menu bar")
+    }
 }
 
 enum Screens {
@@ -23,50 +37,76 @@ enum Screens {
         return CFUUIDCreateString(nil, u) as String
     }
 
-    /// Height (points) of each on-screen menu bar window, keyed by display. The window server owns one
-    /// "Menubar" window per display that shows a menu bar; its height is exactly the menu bar height,
-    /// which on notched displays is taller than the notch safe area. Listing windows is not free, so callers
-    /// cache the result and refresh it only when displays change.
-    static func menuBarHeights() -> [CGDirectDisplayID: CGFloat] {
-        let level = Int(CGWindowLevelForKey(.mainMenuWindow))
-        guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] else { return [:] }
-        var ids = [CGDirectDisplayID](repeating: 0, count: 16)
-        var count: UInt32 = 0
-        CGGetActiveDisplayList(16, &ids, &count)
-        var out: [CGDirectDisplayID: CGFloat] = [:]
-        for w in list {
-            guard (w[kCGWindowLayer as String] as? Int) == level,
-                  let b = w[kCGWindowBounds as String] as? [String: CGFloat],
-                  let x = b["X"], let y = b["Y"], let h = b["Height"], h > 0 else { continue }
-            // Window bounds and display bounds share the global top-left coordinate space.
-            for id in ids.prefix(Int(count)) {
-                let db = CGDisplayBounds(id)
-                if abs(y - db.minY) < 1, x >= db.minX - 1, x < db.maxX { out[id] = max(out[id] ?? 0, h) }
-            }
+    private typealias MenuBarHeightFn = @convention(c) (UInt32, UnsafeMutablePointer<UInt32>) -> Int32
+    /// The window server's own record of a display's menu bar height (private SkyLight API, looked up at run time).
+    private static let menuBarHeightFn: MenuBarHeightFn? = {
+        guard let h = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_LAZY),
+              let f = dlsym(h, "SLSGetDisplayMenubarHeight") else {
+            Log.error("menu bar height query unavailable; measuring the menu bar window instead")
+            return nil
         }
-        return out
+        return unsafeBitCast(f, to: MenuBarHeightFn.self)
+    }()
+
+    /// Menu bar height (points) of a display as recorded by the window server.
+    private static func queriedMenuBarHeight(_ id: CGDirectDisplayID) -> CGFloat? {
+        guard let fn = menuBarHeightFn else { return nil }
+        var h: UInt32 = 0
+        return fn(id, &h) == 0 && h > 0 ? CGFloat(h) : nil
     }
 
-    static func geometry(for screen: NSScreen, menuBars: [CGDirectDisplayID: CGFloat], settings: Settings) -> ScreenGeometry? {
+    /// Fallback: height of the window server's own "Menubar" window. The server keeps one per Space, including
+    /// those not on screen. Windows of other apps can share the menu bar's level, so only windows owned by the
+    /// window server that span the whole display count.
+    private static func menuBarWindowHeight(_ id: CGDirectDisplayID) -> CGFloat? {
+        let level = Int(CGWindowLevelForKey(.mainMenuWindow))
+        guard let list = CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as? [[String: Any]] else { return nil }
+        let db = CGDisplayBounds(id)
+        return list.compactMap { w -> CGFloat? in
+            guard (w[kCGWindowLayer as String] as? Int) == level,
+                  (w[kCGWindowOwnerName as String] as? String) == "Window Server",
+                  let b = w[kCGWindowBounds as String] as? [String: CGFloat],
+                  let x = b["X"], let width = b["Width"], let h = b["Height"], h > 0,
+                  abs(x - db.minX) < 1, abs(width - db.width) < 1 else { return nil }
+            return h
+        }.max()
+    }
+
+    /// Size of the camera cutout (notch or camera hole) as reported by macOS, in points.
+    private static func cutout(_ screen: NSScreen) -> CGSize {
+        let top = screen.safeAreaInsets.top
+        guard top > 0 else { return .zero }
+        guard let l = screen.auxiliaryTopLeftArea, let r = screen.auxiliaryTopRightArea else { return CGSize(width: 0, height: top) }
+        return CGSize(width: max(0, r.minX - l.maxX), height: top)
+    }
+
+    /// Everything is read from the system on every call: the same cutout covers a different number of pixels at
+    /// each resolution, so neither the Mac model nor an earlier measurement can stand in for the current value.
+    static func geometry(for screen: NSScreen, settings: Settings) -> ScreenGeometry? {
         guard let id = displayID(screen), let uuid = uuid(id) else { return nil }
         let scale = screen.backingScaleFactor
         let f = screen.frame
-        var menuPt = menuBars[id] ?? 0
-        if menuPt <= 0 {
-            // Menu bar hidden (auto-hide) or not listed: fall back to the visible-frame inset, the last
-            // measured value, the notch height, then the classic menu bar height.
-            let inset = f.maxY - screen.visibleFrame.maxY
-            if inset > 0 { menuPt = inset }
-            else if let cached = settings.cachedMenuBarHeight(uuid) { menuPt = CGFloat(cached) }
-            else if screen.safeAreaInsets.top > 0 { menuPt = screen.safeAreaInsets.top }
-            else { menuPt = 24 }
-        } else {
-            settings.cacheMenuBarHeight(uuid, Double(menuPt))
-        }
         let pw = Int((f.width * scale).rounded()), ph = Int((f.height * scale).rounded())
-        let bar = max(0, min(ph / 3, Int((menuPt * scale).rounded()) + settings.barHeightAdjustPx))
+        let cutout = cutout(screen)
+        // With shared Spaces only the primary display (always first) has a menu bar. AppKit reports this setting
+        // correctly only once NSApplication exists (measured on macOS 27.3: always false before that).
+        let hasMenuBar = NSScreen.screensHaveSeparateSpaces || screen == NSScreen.screens.first
+
+        var menuPt: CGFloat = 0
+        var source = "none"
+        if hasMenuBar {
+            let inset = f.maxY - screen.visibleFrame.maxY
+            if let h = queriedMenuBarHeight(id) { (menuPt, source) = (h, "system query") }
+            else if let h = menuBarWindowHeight(id) { (menuPt, source) = (h, "menu bar window") }
+            else if inset > 0 { (menuPt, source) = (inset, "visible area") }
+            else { (menuPt, source) = (24, "default") }
+            // The bar must always reach the bottom of the cutout, or the cutout would stick out below it.
+            if menuPt < cutout.height { (menuPt, source) = (cutout.height, "camera cutout") }
+        }
+        let bar = hasMenuBar ? max(0, min(ph / 3, Int((menuPt * scale).rounded()) + settings.barHeightAdjustPx)) : 0
         return ScreenGeometry(displayID: id, uuid: uuid, name: screen.localizedName, isBuiltIn: CGDisplayIsBuiltin(id) != 0,
-                              scale: scale, pixelWidth: pw, pixelHeight: ph, menuBarHeightPt: menuPt, barHeightPx: bar)
+                              scale: scale, pixelWidth: pw, pixelHeight: ph, hasMenuBar: hasMenuBar,
+                              menuBarHeightPt: menuPt, menuBarSource: source, cutoutPt: cutout, barHeightPx: bar)
     }
 }
 
