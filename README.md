@@ -56,7 +56,7 @@ NotchFit 是為了有瀏海或動態島的 MacBook 製作的，不適用於沒�
 - **MacBook 內建螢幕**：和沒有鏡像時一樣處理。外接螢幕顯示同一張畫面，所以選單列那一條也會是黑色（或桌布的填充色）。
 - **外接螢幕**：當成外接螢幕處理。「Screens」選「MacBook Screen Only」時不處理，兩台螢幕都顯示原本的桌布；選「All Screens」時，兩台螢幕的選單列那一條都會塗色。這時 macOS 會把畫面放在 MacBook 的瀏海下方，不論有沒有處理，瀏海都不會擋到畫面。
 
-鏡像輸出尚未在實機上測試。
+以上在 16 吋 MacBook Pro（macOS 27.3）上，用模擬外接螢幕的 HDMI 接頭測試過，外接螢幕比例包括 16:9、16:10 和 4:3。測試只確認了 MacBook 螢幕上的結果，還沒有接上真正的外接螢幕確認。
 
 ### 安裝
 
@@ -227,7 +227,7 @@ While mirroring, both screens show the same picture, so the menu bar looks the s
 - **The built-in MacBook screen**: handled as it is without mirroring. The external display shows the same picture, so its menu bar strip is black (or in the wallpaper's fill colour) too.
 - **The external display**: handled as an external display. With Screens set to MacBook Screen Only, nothing is changed and both screens show the original wallpaper; with All Screens, the menu bar strip is painted on both. macOS places the picture below the MacBook's notch in this case, so the notch does not cover it either way.
 
-Mirroring has not been tested on real hardware yet.
+This was tested on a 16-inch MacBook Pro (macOS 27.3) with an HDMI dummy plug standing in for the external display, at 16:9, 16:10 and 4:3. Only the result on the MacBook's own screen was checked; it has not been confirmed on a real external display.
 
 ### Install
 
