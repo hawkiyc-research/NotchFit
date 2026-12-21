@@ -1,0 +1,14 @@
+/* Traditional Chinese. Names of macOS settings follow Apple's own translation. */
+"Enabled" = "啟用";
+"Fit Wallpaper Below Menu Bar" = "背景圖片排在選單列下方";
+"Menu Bar Color" = "選單列顏色";
+"Black" = "黑色";
+"Wallpaper Fill Color (System Settings)" = "背景圖片的填充顏色（系統設定）";
+"Rounded Corners" = "圓角";
+"Screens" = "螢幕";
+"MacBook Screen Only" = "只限 MacBook 螢幕";
+"All Screens" = "所有螢幕";
+"Launch at Login" = "在登入時打開";
+"Quit NotchFit" = "結束 NotchFit";
+"Couldn't change Launch at Login" = "無法更改「在登入時打開」";
+"You can add NotchFit yourself in System Settings > General > Login Items & Extensions." = "你可以自行到「系統設定」>「一般」>「登入項目與延伸功能」加入 NotchFit。";

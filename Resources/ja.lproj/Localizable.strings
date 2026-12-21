@@ -1,0 +1,14 @@
+/* Japanese. Names of macOS settings follow Apple's own translation. */
+"Enabled" = "有効";
+"Fit Wallpaper Below Menu Bar" = "壁紙をメニューバーの下に収める";
+"Menu Bar Color" = "メニューバーのカラー";
+"Black" = "ブラック";
+"Wallpaper Fill Color (System Settings)" = "壁紙の塗りつぶしカラー（システム設定）";
+"Rounded Corners" = "角を丸くする";
+"Screens" = "ディスプレイ";
+"MacBook Screen Only" = "MacBookのディスプレイのみ";
+"All Screens" = "すべてのディスプレイ";
+"Launch at Login" = "ログイン時に開く";
+"Quit NotchFit" = "NotchFitを終了";
+"Couldn't change Launch at Login" = "「ログイン時に開く」を変更できませんでした";
+"You can add NotchFit yourself in System Settings > General > Login Items & Extensions." = "「システム設定」>「一般」>「ログイン項目と機能拡張」で、NotchFitを手動で追加できます。";

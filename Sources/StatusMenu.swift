@@ -1,6 +1,11 @@
 import AppKit
 import ServiceManagement
 
+/// Text in the language macOS chose for the app (Resources/*.lproj). The key is the English text.
+private func localized(_ text: String) -> String {
+    Bundle.main.localizedString(forKey: text, value: nil, table: nil)
+}
+
 /// Menu bar icon and its menu. The menu is rebuilt each time it opens so it always shows current state.
 final class StatusMenu: NSObject, NSMenuDelegate {
     private static let autosaveName = "NotchFit"
@@ -68,14 +73,15 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             } catch {
                 Log.error("login item change failed: \(error)")
                 let alert = NSAlert()
-                alert.messageText = "Couldn't change Launch at Login"
-                alert.informativeText = "\(error.localizedDescription)\n\nYou can add NotchFit yourself in System Settings > General > Login Items & Extensions."
+                alert.messageText = localized("Couldn't change Launch at Login")
+                alert.informativeText = error.localizedDescription + "\n\n"
+                    + localized("You can add NotchFit yourself in System Settings > General > Login Items & Extensions.")
                 alert.runModal()
             }
         })
 
         menu.addItem(.separator())
-        let quit = NSMenuItem(title: "Quit NotchFit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quit = NSMenuItem(title: localized("Quit NotchFit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         quit.target = NSApp
         menu.addItem(quit)
     }
@@ -90,7 +96,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     private func toggle(_ title: String, _ on: Bool, _ run: @escaping () -> Void) -> NSMenuItem {
         let action = Action(run)
-        let mi = NSMenuItem(title: title, action: #selector(Action.fire(_:)), keyEquivalent: "")
+        let mi = NSMenuItem(title: localized(title), action: #selector(Action.fire(_:)), keyEquivalent: "")
         mi.target = action
         mi.representedObject = action   // keeps the target alive as long as the item
         mi.state = on ? .on : .off
@@ -98,7 +104,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     }
 
     private func submenu(_ title: String, _ menu: NSMenu) -> NSMenuItem {
-        let mi = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        let mi = NSMenuItem(title: localized(title), action: nil, keyEquivalent: "")
         mi.submenu = menu
         return mi
     }

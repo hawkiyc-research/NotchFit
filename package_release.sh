@@ -22,14 +22,16 @@ if [[ "$VERSION" != "$(plist_version Resources/Info.plist)" ]]; then
   echo "The built app is version $VERSION, not the one in Resources/Info.plist. Build it again." >&2
   exit 1
 fi
-if [[ "$(file -b "$BINARY")" != *arm64* ]]; then
-  echo "The release ZIP needs an arm64 build (Apple silicon)." >&2
-  exit 1
-fi
-if grep -qaF "$HOME/" "$BINARY"; then
-  echo "The executable contains paths of this Mac. Not packing it." >&2
-  exit 1
-fi
+for program in "$BINARY" "$APP/Contents/Helpers/NotchFitKeep"; do
+  if [[ "$(file -b "$program")" != *arm64* ]]; then
+    echo "The release ZIP needs an arm64 build (Apple silicon): $program" >&2
+    exit 1
+  fi
+  if grep -qaF "$HOME/" "$program"; then
+    echo "$program contains paths of this Mac. Not packing it." >&2
+    exit 1
+  fi
+done
 
 ZIP="$DIST_DIR/NotchFit-$VERSION.zip"
 # A published file must never change, so do not replace an existing one silently.

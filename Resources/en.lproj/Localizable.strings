@@ -1,0 +1,14 @@
+/* English (the keys are the English text). */
+"Enabled" = "Enabled";
+"Fit Wallpaper Below Menu Bar" = "Fit Wallpaper Below Menu Bar";
+"Menu Bar Color" = "Menu Bar Color";
+"Black" = "Black";
+"Wallpaper Fill Color (System Settings)" = "Wallpaper Fill Color (System Settings)";
+"Rounded Corners" = "Rounded Corners";
+"Screens" = "Screens";
+"MacBook Screen Only" = "MacBook Screen Only";
+"All Screens" = "All Screens";
+"Launch at Login" = "Launch at Login";
+"Quit NotchFit" = "Quit NotchFit";
+"Couldn't change Launch at Login" = "Couldn't change Launch at Login";
+"You can add NotchFit yourself in System Settings > General > Login Items & Extensions." = "You can add NotchFit yourself in System Settings > General > Login Items & Extensions.";

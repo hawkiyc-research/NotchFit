@@ -8,8 +8,7 @@ import UniformTypeIdentifiers
 /// agent keeps a cache entry for every distinct file it has ever shown).
 struct RenderJob: Hashable {
     let original: String
-    let originalSize: Int64
-    let originalModified: Double
+    let originalDigest: String   // SHA-256 of the original: a moved or renamed photo is still the same photo
     let placement: Placement
     let fill: RGBA
     let barColor: RGBA
@@ -20,12 +19,10 @@ struct RenderJob: Hashable {
     let barHeightPx: Int
     let scale: CGFloat
 
-    static func make(_ intent: Intent, _ geo: ScreenGeometry, _ settings: Settings) -> RenderJob? {
-        guard let attrs = try? FileManager.default.attributesOfItem(atPath: intent.original) else { return nil }
-        return RenderJob(
+    static func make(_ intent: Intent, originalDigest: String, _ geo: ScreenGeometry, _ settings: Settings) -> RenderJob {
+        RenderJob(
             original: intent.original,
-            originalSize: (attrs[.size] as? NSNumber)?.int64Value ?? 0,
-            originalModified: (attrs[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0,
+            originalDigest: originalDigest,
             placement: intent.placement,
             fill: intent.fill,
             barColor: settings.barColorMode == .black ? .black : intent.fill,
@@ -37,8 +34,9 @@ struct RenderJob: Hashable {
             scale: geo.scale)
     }
 
+    /// The version changes whenever the content of processed files does; v2 added `ProcessedMark`.
     var key: String {
-        let s = ["v1", original, "\(originalSize)", String(format: "%.3f", originalModified), placement.rawValue,
+        let s = ["v2", originalDigest, placement.rawValue,
                  fill.description, barColor.description, fitBelowBar ? "below" : "over", "\(cornerRadiusPx)",
                  "\(width)x\(height)", "\(barHeightPx)"].joined(separator: "|")
         return SHA256.hash(data: Data(s.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -63,6 +61,27 @@ enum OutputFormat {
 
     var fileExtension: String { self == .heic ? "heic" : "jpg" }
     var typeIdentifier: String { self == .heic ? UTType.heic.identifier : UTType.jpeg.identifier }
+}
+
+/// Names a processed file inside its own metadata, as a second way to recognise it besides its content hash
+/// (which changes when another program saves the picture again). Holds only the file name (a hash), never where
+/// the original is.
+enum ProcessedMark {
+    private static let prefix = "NotchFit "
+
+    static func properties(for name: String) -> CFDictionary {
+        [kCGImagePropertyTIFFSoftware: prefix + name] as CFDictionary
+    }
+
+    /// The processed file's name if the picture at `url` carries the mark.
+    static func name(in url: URL) -> String? {
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
+              let tiff = props[kCGImagePropertyTIFFDictionary] as? [CFString: Any],
+              let software = tiff[kCGImagePropertyTIFFSoftware] as? String, software.hasPrefix(prefix) else { return nil }
+        let name = String(software.dropFirst(prefix.count))
+        return Cleanup.isProcessedFileName(name) ? name : nil
+    }
 }
 
 enum RenderError: Error, CustomStringConvertible {
@@ -188,6 +207,7 @@ enum Renderer {
             kCGImageDestinationLossyCompressionQuality: 0.95,
             kCGImagePropertyDPIWidth: dpi,
             kCGImagePropertyDPIHeight: dpi,
+            kCGImagePropertyTIFFDictionary: ProcessedMark.properties(for: dest.lastPathComponent),
         ]
         CGImageDestinationAddImage(d, image, props as CFDictionary)
         guard CGImageDestinationFinalize(d) else {

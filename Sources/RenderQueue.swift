@@ -75,6 +75,15 @@ final class Registry {
         /// Placement identifier the wallpaper store showed right after this app set the file; a different
         /// identifier later means the user changed the placement in System Settings.
         var appliedStoreID: String?
+        /// When the file was last set; decides which records of deleted files are kept.
+        var used: Date?
+        /// SHA-256 of the processed file and of the photo it was made from.
+        var digest: String?
+        var originalDigest: String?
+        /// The processed file has a lasting entry in "Your Photos" (see PhotoList).
+        var kept: Bool?
+        /// The photo's own entry in "Your Photos" has been replaced by the processed file.
+        var replaced: Bool?
     }
 
     private var records: [String: Record] = [:]
@@ -95,16 +104,46 @@ final class Registry {
         }
     }
 
-    /// Drops the records of the given files (one save for the whole batch).
-    func remove(_ names: [String]) {
-        var changed = false
-        for name in names where records.removeValue(forKey: name) != nil { changed = true }
-        if changed { save() }
+    /// Changes a record if there is one.
+    func update(_ name: String, _ change: (inout Record) -> Void) {
+        guard var record = records[name] else { return }
+        change(&record)
+        self[name] = record
     }
 
-    /// Names of records whose processed file is gone (removed by hand, or by an older version).
-    func orphanedNames(existingIn folder: URL) -> [String] {
-        records.keys.filter { !FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path) }
+    /// The processed file with this content.
+    func name(forDigest digest: String) -> String? { records.first { $0.value.digest == digest }?.key }
+
+    var namesWithoutDigest: [String] { records.filter { $0.value.digest == nil }.map(\.key) }
+
+    /// Whether the photo's own entry in "Your Photos" has already been replaced.
+    func isReplaced(originalDigest: String) -> Bool {
+        records.values.contains { $0.originalDigest == originalDigest && $0.replaced == true }
+    }
+
+    func originalIsListed(_ path: String) {
+        for (name, record) in records where record.intent.original == path && record.replaced == true { records[name]?.replaced = nil }
+        save()
+    }
+
+    /// Files offered in "Your Photos", most recently used first.
+    func keptNames(limit: Int) -> Set<String> {
+        let kept = records.filter { $0.value.kept == true }.sorted { ($0.value.used ?? .distantPast) > ($1.value.used ?? .distantPast) }
+        return Set(kept.prefix(limit).map(\.key))
+    }
+
+    /// Records outlive their files: System Settings may still offer a deleted processed picture, and the record
+    /// is the only way back to the photo. Only the `limit` most recently used of those are kept.
+    /// Returns the number dropped.
+    func prune(existingIn folder: URL, keeping keep: Set<String>, limit: Int) -> Int {
+        let gone = records.filter { name, _ in
+            !keep.contains(name) && !FileManager.default.fileExists(atPath: folder.appendingPathComponent(name).path)
+        }
+        guard gone.count > limit else { return 0 }
+        let drop = gone.sorted { ($0.value.used ?? .distantPast) > ($1.value.used ?? .distantPast) }.dropFirst(limit)
+        drop.forEach { records.removeValue(forKey: $0.key) }
+        save()
+        return drop.count
     }
 
     private func save() {

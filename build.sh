@@ -16,7 +16,17 @@ APP="build/NotchFit.app"
 mkdir -p "$CACHE" "$APP/Contents/MacOS" "$APP/Contents/Resources"
 "$SWIFTC" -O -swift-version 5 -sdk "$SDK" -target "$ARCH-apple-macos27.0" -module-cache-path "$CACHE" \
   -o "$APP/Contents/MacOS/NotchFit" Sources/*.swift
+# The helper has to be a program of its own; see Sources/PhotoList.swift.
+mkdir -p "$APP/Contents/Helpers"
+"$SWIFTC" -O -swift-version 5 -sdk "$SDK" -target "$ARCH-apple-macos27.0" -module-cache-path "$CACHE" \
+  -o "$APP/Contents/Helpers/NotchFitKeep" Helper/NotchFitKeep.swift
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+# Menu text, one folder per language.
+for strings in Resources/*.lproj/Localizable.strings; do
+  plutil -lint -s "$strings"
+  mkdir -p "$APP/Contents/$(dirname "$strings")"
+  cp "$strings" "$APP/Contents/$strings"
+done
 
 # App icon, drawn in code (Sources/IconArt.swift).
 "$SWIFTC" -O -swift-version 5 -parse-as-library -sdk "$SDK" -module-cache-path "$CACHE" \
@@ -24,6 +34,7 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 build/make_icon "$APP/Contents/Resources/AppIcon.icns" --preview build/app-icon.png
 # Ad-hoc signature: required on Apple silicon, enough for local use. package_release.sh replaces it
 # with the fixed release certificate.
+codesign --force --sign - --timestamp=none --identifier io.github.hawkiyc.NotchFit.keep "$APP/Contents/Helpers/NotchFitKeep" >/dev/null
 codesign --force --sign - --timestamp=none "$APP" >/dev/null
 echo "built $APP"
 

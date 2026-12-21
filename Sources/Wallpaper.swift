@@ -19,6 +19,15 @@ struct WorkspaceState: Equatable {
                               fill: RGBA(o[.fillColor] as? NSColor))
     }
 
+    /// The same options for setting the picture again.
+    var options: [NSWorkspace.DesktopImageOptionKey: Any] {
+        var o: [NSWorkspace.DesktopImageOptionKey: Any] = [:]
+        if let scaling { o[.imageScaling] = NSNumber(value: scaling) }
+        if let clip { o[.allowClipping] = NSNumber(value: clip) }
+        if let fill { o[.fillColor] = fill.nsColor }
+        return o
+    }
+
     var signature: String { "\(url.path)|\(scaling.map(String.init) ?? "-")|\(clip.map { $0 ? "1" : "0" } ?? "-")|\(fill?.description ?? "-")" }
 }
 

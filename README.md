@@ -19,7 +19,7 @@ NotchFit 是一個常駐在選單列的小工具。它把選單列那一條變�
 
 一般的「隱藏瀏海」做法，是在桌布最上面蓋一條黑色長條，照片頂端就被遮住了。NotchFit 預設會把照片排進**選單列以下的區域**，照片完整保留，上緣剛好貼齊選單列下緣。
 
-你照常在「系統設定 > 桌布」挑照片、選縮放方式和填充色，NotchFit 會在背景自動處理，不需要另外操作。
+你照常在「系統設定 > 背景圖片」挑照片、選縮放方式和填充色，NotchFit 會在背景自動處理，不需要另外操作。
 
 ### 功能
 
@@ -31,7 +31,9 @@ NotchFit 是一個常駐在選單列的小工具。它把選單列那一條變�
 - **自動配合機型和解析度**：選單列高度直接向 macOS 查詢，換機型或改解析度都不需要手動調整。
 - **螢幕範圍**：可選只處理 MacBook 內建螢幕（預設），或處理所有螢幕。
 - **登入時自動啟動**。
-- **不改動原始照片**：處理好的檔案另外存放，沒有任何桌面在用的舊檔案會自動清除。
+- **介面語言**：繁體中文、英文、西班牙文、德文、法文、日文，依 macOS 的語言設定自動選用。其他語言顯示英文。
+- **不改動原始照片**：處理好的檔案另外存放，沒有用到的舊檔案會自動清除。請保留原始照片：變更選項、解析度或停用 NotchFit 時，都要用它重新製作或還原。
+- **不會重複處理**：NotchFit 用檔案內容（SHA-256）辨認處理過的圖片，改名、搬移或複製都認得出來，色條不會越疊越厚。
 
 ### 系統需求
 
@@ -45,16 +47,16 @@ NotchFit 是一個常駐在選單列的小工具。它把選單列那一條變�
 
 NotchFit 是為了有瀏海或動態島的 MacBook 製作的，不適用於沒有鏡頭開孔的機型，例如 M1 MacBook Air 和 iMac。
 
-如果仍然安裝在這些機型上，內建螢幕和外接螢幕的處理方式相同：選單列那一條會塗成黑色（或桌布的填充色），照片依照你在系統設定選的縮放方式排版。「Fit Wallpaper Below Menu Bar」決定照片上緣貼齊選單列下緣，還是鋪滿整個螢幕。
+如果仍然安裝在這些機型上，內建螢幕和外接螢幕的處理方式相同：選單列那一條會塗成黑色（或桌布的填充色），照片依照你在系統設定選的縮放方式排版。「背景圖片排在選單列下方」決定照片上緣貼齊選單列下緣，還是鋪滿整個螢幕。
 
-外接螢幕只有在「Screens」選「All Screens」時才會處理。沒有選單列的外接螢幕不會處理：關閉「系統設定 > 桌面與 Dock」的「顯示器有單獨的空間」時，只有主螢幕有選單列。
+外接螢幕只有在「螢幕」選「所有螢幕」時才會處理。沒有選單列的外接螢幕不會處理：關閉「系統設定 > 桌面與 Dock」的「顯示器有單獨的空間」時，只有主螢幕有選單列。
 
 ### 鏡像輸出
 
 鏡像輸出時，兩台螢幕顯示同一張畫面，選單列的樣子也會相同。NotchFit 的處理方式，取決於「系統設定 > 顯示器」的「最佳化」選了哪一台：
 
 - **MacBook 內建螢幕**：和沒有鏡像時一樣處理。外接螢幕顯示同一張畫面，所以選單列那一條也會是黑色（或桌布的填充色）。
-- **外接螢幕**：當成外接螢幕處理。「Screens」選「MacBook Screen Only」時不處理，兩台螢幕都顯示原本的桌布；選「All Screens」時，兩台螢幕的選單列那一條都會塗色。這時 macOS 會把畫面放在 MacBook 的瀏海下方，不論有沒有處理，瀏海都不會擋到畫面。
+- **外接螢幕**：當成外接螢幕處理。「螢幕」選「只限 MacBook 螢幕」時不處理，兩台螢幕都顯示原本的桌布；選「所有螢幕」時，兩台螢幕的選單列那一條都會塗色。這時 macOS 會把畫面放在 MacBook 的瀏海下方，不論有沒有處理，瀏海都不會擋到畫面。
 
 以上在 16 吋 MacBook Pro（macOS 27.3）上，用模擬外接螢幕的 HDMI 接頭測試過，外接螢幕比例包括 16:9、16:10 和 4:3。測試只確認了 MacBook 螢幕上的結果，還沒有接上真正的外接螢幕確認。
 
@@ -93,7 +95,7 @@ brew uninstall --cask hawkiyc-research/tap/notchfit
 1. 到 [GitHub Releases](https://github.com/hawkiyc-research/NotchFit/releases) 下載 `NotchFit-x.y.z.zip`，解壓縮。
 2. 把 `NotchFit.app` 移到 **「應用程式」資料夾（/Applications）**。請務必放在這裡：在 macOS 27 上，放在其他位置的 App，系統不會記住它的選單列圖示，圖示可能一直被藏起來。
 
-更新時，先在選單選「Quit NotchFit」，再用新版取代舊的 `NotchFit.app`。
+更新時，先在選單選「結束 NotchFit」，再用新版取代舊的 `NotchFit.app`。
 
 ### 第一次打開
 
@@ -123,17 +125,17 @@ brew uninstall --cask hawkiyc-research/tap/notchfit
 
 ### 使用方式
 
-照片、縮放方式、填充色都在「系統設定 > 桌布」設定，NotchFit 會自動跟著處理。選單列圖示的選單如下：
+照片、縮放方式、填充色都在「系統設定 > 背景圖片」設定，NotchFit 會自動跟著處理。選單列圖示的選單如下：
 
 | 選項 | 說明 | 預設 |
 |---|---|---|
-| Enabled | 總開關。關閉後，各桌面會換回原本的照片 | 開 |
-| Fit Wallpaper Below Menu Bar | 開：照片排在選單列以下。關：照片鋪滿整個螢幕，黑條蓋在上方 | 開 |
-| Menu Bar Color | Black（純黑），或 Wallpaper Fill Color（跟隨系統設定的填充色） | Black |
-| Rounded Corners | 選單列下方桌布的左上角和右上角畫成圓角 | 關 |
-| Screens | MacBook Screen Only（只處理內建螢幕），或 All Screens（所有螢幕） | MacBook Screen Only |
-| Launch at Login | 登入時自動啟動 | 關 |
-| Quit NotchFit | 結束程式 | |
+| 啟用 | 總開關。關閉後，各桌面會換回原本的照片 | 開 |
+| 背景圖片排在選單列下方 | 開：照片排在選單列以下。關：照片鋪滿整個螢幕，黑條蓋在上方 | 開 |
+| 選單列顏色 | 黑色，或背景圖片的填充顏色（跟隨系統設定） | 黑色 |
+| 圓角 | 選單列下方桌布的左上角和右上角畫成圓角 | 關 |
+| 螢幕 | 只限 MacBook 螢幕（只處理內建螢幕），或所有螢幕 | 只限 MacBook 螢幕 |
+| 在登入時打開 | 登入時自動啟動 | 關 |
+| 結束 NotchFit | 結束程式 | |
 
 ### 運作方式
 
@@ -149,6 +151,7 @@ brew uninstall --cask hawkiyc-research/tap/notchfit
 - **macOS 只允許 App 設定「目前顯示中」那個桌面的桌布。** 所以設定變更後，每個桌面要等你第一次切過去才會更新，那一下會短暫看到原圖。
 - **不支援的桌布類型**：Apple 內建的動態桌布和空拍桌布、「照片」App 的相簿、自動輪播，以及含多張影像的動態 HEIC 檔。NotchFit 只處理單張的一般照片檔。
 - **「並排顯示」的照片處理後，系統設定會顯示成「置中」。** macOS 不允許 App 設定「並排顯示」，所以處理版是以「置中」方式套用；畫面上看到的仍然是並排效果。
+- **「你的照片」清單會換成處理過的版本。** 你在「系統設定 > 背景圖片」加入一張照片並停留幾秒後，NotchFit 會把清單裡的這張照片換成處理過的版本，每張照片一筆，之後可以直接從清單切換。照片檔案本身不受影響。只在清單裡、還沒有顯示過的照片會維持原樣，等你選用時才更換。
 - **用到 macOS 未公開的部分。** NotchFit 會唯讀系統的桌布紀錄檔，並透過未公開的介面取得選單列高度和各桌面的資訊，後者用來偵測「並排顯示」和預先處理其他桌面。日後 macOS 更新可能改變這些行為。查不到選單列高度時，會改為測量選單列視窗；讀不到桌面資訊時，會退回只處理目前的桌面。
 - **App 沒有 Apple 開發者簽章**，使用的是專案自己的固定憑證，第一次打開需要手動允許，請看「[第一次打開](#第一次打開)」。
 
@@ -174,24 +177,24 @@ defaults write io.github.hawkiyc.NotchFit pollInterval -float 2       # 檢查�
 | 內容 | 位置 |
 |---|---|
 | 處理好的桌布 | `~/Library/Application Support/NotchFit/Generated/` |
-| 處理版與原圖的對照表 | `~/Library/Application Support/NotchFit/registry.json` |
+| 處理版與原圖的對照表（含檔案的 SHA-256） | `~/Library/Application Support/NotchFit/registry.json` |
 | 執行紀錄 | `~/Library/Logs/NotchFit.log`（超過 2 MB 時，舊內容移到同一資料夾的 `NotchFit.log.old`） |
 | 選項設定 | `~/Library/Preferences/io.github.hawkiyc.NotchFit.plist` |
 
 ### 解除安裝
 
-1. 在選單取消「Enabled」，然後把每個桌面都切過一次，讓它們換回原本的照片。如果跳過這一步，刪掉處理版之後，還沒換回來的桌面會找不到桌布。
-2. 取消「Launch at Login」，再選「Quit NotchFit」。
+1. 在選單取消「啟用」，然後把每個桌面都切過一次，讓它們換回原本的照片。如果跳過這一步，刪掉處理版之後，還沒換回來的桌面會找不到桌布。
+2. 取消「在登入時打開」，再選「結束 NotchFit」。
 3. 刪除 App 和它的檔案：
    - 用 Homebrew 安裝的：執行 `brew uninstall --cask --zap hawkiyc-research/tap/notchfit`。`--zap` 會把上表列出的檔案和資料夾一起移到垃圾桶；不加 `--zap` 就只移除 App。
    - 用 ZIP 安裝的：刪除 `/Applications/NotchFit.app`，以及上表列出的檔案和資料夾。
 
 第 2 步一定要在刪除 App 之前做：登入項目只能由 NotchFit 自己取消，App 刪掉後就沒有程式能取消它。
 
-**如果已經刪掉 App，卻沒有先取消「Launch at Login」：** NotchFit 不會再被啟動，但「系統設定 > 一般 > 登入項目與延伸功能」裡可能留下一筆 NotchFit。可以這樣清除：
+**如果已經刪掉 App，卻沒有先取消「在登入時打開」：** NotchFit 不會再被啟動，但「系統設定 > 一般 > 登入項目與延伸功能」裡可能留下一筆 NotchFit。可以這樣清除：
 
 - 在登入項目清單中選取 NotchFit，按「−」移除。
-- 如果移除不掉，把 NotchFit 重新放回 `/Applications` 並打開，在選單取消「Launch at Login」，選「Quit NotchFit」，再刪除一次。系統是用 App 識別碼記錄登入項目，裝回同一個 App 後，就能由它自己把紀錄取消。
+- 如果移除不掉，把 NotchFit 重新放回 `/Applications` 並打開，在選單取消「在登入時打開」，選「結束 NotchFit」，再刪除一次。系統是用 App 識別碼記錄登入項目，裝回同一個 App 後，就能由它自己把紀錄取消。
 
 ### 從原始碼編譯
 
@@ -215,6 +218,8 @@ open /Applications/NotchFit.app
 | `Sources/RenderQueue.swift` | 平行處理佇列與對照表 |
 | `Sources/Wallpaper.swift` | 讀取目前桌布與系統的桌布紀錄（唯讀） |
 | `Sources/Screens.swift` | 螢幕尺寸、選單列高度、桌面（Spaces）資訊 |
+| `Sources/ContentHashes.swift` | 計算圖片內容的 SHA-256，用來辨認圖片 |
+| `Sources/PhotoList.swift`、`Helper/NotchFitKeep.swift` | 讓處理版留在「你的照片」清單；後者是 App 內附的小工具 |
 | `Sources/Cleanup.swift` | 清除沒在用的處理版 |
 | `Sources/StatusMenu.swift` | 選單列圖示與選單 |
 | `Sources/Settings.swift`、`Model.swift`、`Log.swift` | 設定、資料型別、紀錄 |
@@ -222,6 +227,7 @@ open /Applications/NotchFit.app
 | `build.sh` | 編譯並產生 `build/NotchFit.app` |
 | `package_release.sh` | 用發布憑證簽署編譯好的 App，打包成發布用的 ZIP，並顯示 SHA-256 |
 | `sign_release.sh`、`Tools/release_signer.swift` | 建立發布憑證，以及用它簽署 App |
+| `Resources/*.lproj/Localizable.strings` | 選單與訊息的各語言文字。新增語言時，複製 `en.lproj` 並翻譯等號右邊的文字 |
 | `Resources/ReleaseSigner.sha256` | 發布憑證的 SHA-256，公開資訊，用來確認簽署者 |
 | `.github/workflows/` | 發布正式版後通知 Homebrew 倉庫更新版本 |
 | `Tools/` | 開發時用的量測工具：`probe`（螢幕與桌布資訊）、`scanline`（量測截圖）、`calib_sequence.sh`（校正流程）、`store_lookup.py`（查桌布紀錄） |
@@ -261,7 +267,9 @@ You keep choosing photos, placement and fill colour in System Settings > Wallpap
 - **Adapts to the Mac and the resolution**: the menu bar height is read from macOS, so nothing needs adjusting on another model or after a resolution change.
 - **Screens**: the built-in MacBook screen only (default), or all screens.
 - **Launch at login**.
-- **Originals are never modified**: processed copies are stored separately, and old copies that no Space uses are removed automatically.
+- **Languages**: English, Traditional Chinese, Spanish, German, French and Japanese, chosen from your macOS language settings. Other languages see English.
+- **Originals are never modified**: processed copies are stored separately, and old copies that are no longer needed are removed automatically. Keep your original photos: they are needed to make a new version after a change of options or resolution, and to restore the wallpaper when NotchFit is turned off.
+- **Never processed twice**: NotchFit recognizes processed pictures by their content (SHA-256), even when they were renamed, moved or copied, so the menu bar strip never grows.
 
 ### Requirements
 
@@ -379,6 +387,7 @@ Background rendering runs in parallel on "CPU cores − 6" workers, leaving 6 co
 - **macOS only lets apps set the wallpaper of the Space currently shown.** After a change, each Space updates the first time you switch to it, and the original photo shows briefly at that moment.
 - **Unsupported wallpapers**: Apple's built-in dynamic and aerial wallpapers, Photos albums, automatic rotation, and dynamic HEIC files with several images. NotchFit only handles single still photos.
 - **Tile shows as Center in System Settings after processing.** macOS does not let apps set Tile, so the processed copy is applied with Center; the screen still shows the tiled picture.
+- **Your Photos lists the processed versions.** After you add a photo in System Settings > Wallpaper and stay on it for a few seconds, NotchFit replaces it in the list with the processed version, one entry per photo, and you can switch between them right there. The photo file itself is not affected. Photos that are in the list but have not been shown yet stay as they are until you pick them.
 - **Undocumented parts of macOS are used.** NotchFit reads the system's wallpaper store (read only) and uses private interfaces to get the menu bar height and to list Spaces; the latter is needed to detect Tile and to pre-render other Spaces. Future macOS updates may change these. If the menu bar height cannot be read, NotchFit measures the menu bar window instead; if Spaces cannot be read, it handles only the current Space.
 - **The app is not signed with an Apple Developer ID** but with the project's own fixed certificate, so it has to be allowed by hand the first time. See [First launch](#first-launch).
 
@@ -404,7 +413,7 @@ Open an [issue](../../issues) and attach the log, `~/Library/Logs/NotchFit.log`.
 | What | Where |
 |---|---|
 | Processed wallpapers | `~/Library/Application Support/NotchFit/Generated/` |
-| Map from processed copies to originals | `~/Library/Application Support/NotchFit/registry.json` |
+| Map from processed copies to originals, with the SHA-256 of the files | `~/Library/Application Support/NotchFit/registry.json` |
 | Log | `~/Library/Logs/NotchFit.log` (past 2 MB the old content moves to `NotchFit.log.old` in the same folder) |
 | Preferences | `~/Library/Preferences/io.github.hawkiyc.NotchFit.plist` |
 
@@ -445,6 +454,8 @@ open /Applications/NotchFit.app
 | `Sources/RenderQueue.swift` | Parallel render queue and the processed-copy registry |
 | `Sources/Wallpaper.swift` | Reads the current wallpaper and the system wallpaper store (read only) |
 | `Sources/Screens.swift` | Screen size, menu bar height and Space information |
+| `Sources/ContentHashes.swift` | SHA-256 of picture contents, used to recognize pictures |
+| `Sources/PhotoList.swift`, `Helper/NotchFitKeep.swift` | Keep processed copies in Your Photos; the latter is a small helper inside the app |
 | `Sources/Cleanup.swift` | Removes processed copies nothing uses |
 | `Sources/StatusMenu.swift` | Menu bar icon and menu |
 | `Sources/Settings.swift`, `Model.swift`, `Log.swift` | Settings, data types, logging |
@@ -452,6 +463,7 @@ open /Applications/NotchFit.app
 | `build.sh` | Compiles and assembles `build/NotchFit.app` |
 | `package_release.sh` | Signs the built app with the release certificate, packs it into the release ZIP and prints its SHA-256 |
 | `sign_release.sh`, `Tools/release_signer.swift` | Create the release certificate and sign the app with it |
+| `Resources/*.lproj/Localizable.strings` | Menu and message text for each language. To add one, copy `en.lproj` and translate the text to the right of the equals sign |
 | `Resources/ReleaseSigner.sha256` | SHA-256 of the release certificate; public, used to confirm the signer |
 | `.github/workflows/` | Asks the Homebrew tap to update its version after a stable release |
 | `Tools/` | Development helpers: `probe` (screen and wallpaper info), `scanline` (measures screenshots), `calib_sequence.sh` (calibration run), `store_lookup.py` (wallpaper store lookup) |

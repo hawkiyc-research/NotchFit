@@ -1,0 +1,14 @@
+/* German. Names of macOS settings follow Apple's own translation. */
+"Enabled" = "Aktiviert";
+"Fit Wallpaper Below Menu Bar" = "Hintergrundbild unterhalb der Menüleiste einpassen";
+"Menu Bar Color" = "Farbe der Menüleiste";
+"Black" = "Schwarz";
+"Wallpaper Fill Color (System Settings)" = "Füllfarbe des Hintergrundbilds (Systemeinstellungen)";
+"Rounded Corners" = "Abgerundete Ecken";
+"Screens" = "Bildschirme";
+"MacBook Screen Only" = "Nur MacBook-Bildschirm";
+"All Screens" = "Alle Bildschirme";
+"Launch at Login" = "Bei der Anmeldung öffnen";
+"Quit NotchFit" = "NotchFit beenden";
+"Couldn't change Launch at Login" = "„Bei der Anmeldung öffnen“ konnte nicht geändert werden";
+"You can add NotchFit yourself in System Settings > General > Login Items & Extensions." = "Du kannst NotchFit selbst unter „Systemeinstellungen“ > „Allgemein“ > „Anmeldeobjekte & Erweiterungen“ hinzufügen.";

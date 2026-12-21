@@ -17,7 +17,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let workers = RenderQueue.workerCount(reservedCores: settings.reservedCores)
         Log.info("NotchFit started (\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev")); render workers=\(workers.count) [\(workers.reason)]")
         Log.info("Mac model \(Self.macModel), macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
-        let controller = Controller(settings: settings, registry: Registry(), renders: RenderQueue(workers: workers.count))
+        let controller = Controller(settings: settings, registry: Registry(), renders: RenderQueue(workers: workers.count),
+                                    hashes: ContentHashes(workers: workers.count))
         self.controller = controller
         menu = StatusMenu(settings: settings) { [weak controller] what in controller?.settingsChanged(what) }
         controller.start()
@@ -50,10 +51,8 @@ func offlineRender(_ args: [String]) -> Int32 {
     let fillParts = (value("--fill") ?? "0,0,0").split(separator: ",").compactMap { Double($0) }
     let fill = RGBA(r: fillParts[0], g: fillParts[1], b: fillParts[2], a: 1)
     let original = URL(fileURLWithPath: args[2]).standardizedFileURL.path
-    let attrs = (try? FileManager.default.attributesOfItem(atPath: original)) ?? [:]
     let job = RenderJob(original: original,
-                        originalSize: (attrs[.size] as? NSNumber)?.int64Value ?? 0,
-                        originalModified: (attrs[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0,
+                        originalDigest: (try? ContentHashes.sha256(URL(fileURLWithPath: original))) ?? "",
                         placement: placement, fill: fill, barColor: args.contains("--barfill") ? fill : .black,
                         fitBelowBar: !args.contains("--over"), cornerRadiusPx: Int(value("--round") ?? "0") ?? 0,
                         width: size[0], height: size[1], barHeightPx: Int(value("--bar") ?? "78") ?? 78, scale: 2)

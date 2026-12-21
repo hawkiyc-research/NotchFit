@@ -16,6 +16,8 @@ import Foundation
 import Security
 
 let bundleID = "io.github.hawkiyc.NotchFit"
+/// The plain program inside the app (Helper/NotchFitKeep.swift). It is signed first: the app's signature covers it.
+let helperPath = "Contents/Helpers/NotchFitKeep", helperID = bundleID + ".keep"
 let pinURL = URL(fileURLWithPath: "Resources/ReleaseSigner.sha256")
 // One folder for the release keys of all projects, kept apart from the files an app leaves behind.
 let keyFolder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".release-signing", isDirectory: true)
@@ -137,6 +139,11 @@ func loadPassword(pin: String) throws -> String {
 /// codesign needs the identity in a keychain. This is the Security.framework call behind it, which
 /// also takes an identity held in memory. It is only used here, never in the app.
 func sign(_ app: URL, with identity: SecIdentity) throws {
+    try addSignature(to: app.appendingPathComponent(helperPath), identifier: helperID, with: identity)
+    try addSignature(to: app, identifier: bundleID, with: identity)
+}
+
+private func addSignature(to code: URL, identifier: String, with identity: SecIdentity) throws {
     typealias Create = @convention(c) (CFDictionary, UInt32, UnsafeMutablePointer<Unmanaged<CFTypeRef>?>) -> OSStatus
     typealias AddSignature = @convention(c) (CFTypeRef, SecStaticCode, UInt32) -> OSStatus
     let library = dlopen("/System/Library/Frameworks/Security.framework/Security", RTLD_LAZY)
@@ -148,10 +155,10 @@ func sign(_ app: URL, with identity: SecIdentity) throws {
     let create = unsafeBitCast(try symbol("SecCodeSignerCreate"), to: Create.self)
     let addSignature = unsafeBitCast(try symbol("SecCodeSignerAddSignature"), to: AddSignature.self)
 
-    let options = [try key("kSecCodeSignerIdentity"): identity, try key("kSecCodeSignerIdentifier"): bundleID] as CFDictionary
+    let options = [try key("kSecCodeSignerIdentity"): identity, try key("kSecCodeSignerIdentifier"): identifier] as CFDictionary
     var signer: Unmanaged<CFTypeRef>?
     try check(create(options, 0, &signer), "Preparing the signature")
-    try check(addSignature(signer!.takeRetainedValue(), try staticCode(app), 0), "Signing \(app.lastPathComponent)")
+    try check(addSignature(signer!.takeRetainedValue(), try staticCode(code), 0), "Signing \(code.lastPathComponent)")
 }
 
 func staticCode(_ app: URL) throws -> SecStaticCode {
@@ -171,15 +178,20 @@ func satisfies(_ app: URL, _ requirement: SecRequirement) throws -> Bool {
     return SecStaticCodeCheckValidity(try staticCode(app), flags, requirement) == errSecSuccess
 }
 
-/// The app is intact, has the expected identifier and was signed with the pinned certificate.
+/// The app and its helper are intact, have the expected identifiers and were signed with the pinned certificate.
 func verify(_ app: URL, pin: String) throws {
+    try verify(app.appendingPathComponent(helperPath), identifier: helperID, pin: pin)
+    try verify(app, identifier: bundleID, pin: pin)
+}
+
+private func verify(_ app: URL, identifier: String, pin: String) throws {
     var info: CFDictionary?
     let flags = SecCSFlags(rawValue: kSecCSSigningInformation)
     try check(SecCodeCopySigningInformation(try staticCode(app), flags, &info), "Reading the signature")
     let details = info as? [CFString: Any]
     let leaf = (details?[kSecCodeInfoCertificates] as? [SecCertificate])?.first.map { hex(SHA256.hash(data: SecCertificateCopyData($0) as Data)) }
     try require(leaf == pin, "\(app.lastPathComponent) is not signed with the release certificate")
-    try require(details?[kSecCodeInfoIdentifier] as? String == bundleID, "\(app.lastPathComponent) has the wrong signing identifier")
+    try require(details?[kSecCodeInfoIdentifier] as? String == identifier, "\(app.lastPathComponent) has the wrong signing identifier")
     try require(try satisfies(app, try designatedRequirement(app)), "The signature of \(app.lastPathComponent) is not valid")
 }
 
