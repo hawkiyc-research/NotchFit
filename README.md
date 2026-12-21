@@ -101,7 +101,12 @@ brew uninstall --cask hawkiyc-research/tap/notchfit
 
 1. 打開 NotchFit，出現警告後先關閉警告。
 2. 到「系統設定 > 隱私權與安全性」，找到 NotchFit，按「強制打開」。也可以改在終端機執行 `xattr -dr com.apple.quarantine /Applications/NotchFit.app`，再打開一次。
-3. 打開後，選單列會出現 NotchFit 的圖示。更新到新版本後，可能需要再允許一次。
+3. 打開後，選單列會出現 NotchFit 的圖示。
+
+從 0.2.1 起，每個版本都用同一張固定的憑證簽署：
+
+- **用 Homebrew 更新**：允許過一次後，Homebrew 會確認新舊版本是同一個 App，並沿用你的允許，更新後不需要再允許。從 0.2.0 更新時例外，需要再允許一次。
+- **自己下載 ZIP 更新**：macOS 可能會把新下載的檔案再檢查一次，需要再按一次「強制打開」。
 
 如果 macOS 顯示的是惡意軟體或檔案損毀警告，請不要繼續打開。
 
@@ -145,7 +150,7 @@ brew uninstall --cask hawkiyc-research/tap/notchfit
 - **不支援的桌布類型**：Apple 內建的動態桌布和空拍桌布、「照片」App 的相簿、自動輪播，以及含多張影像的動態 HEIC 檔。NotchFit 只處理單張的一般照片檔。
 - **「並排顯示」的照片處理後，系統設定會顯示成「置中」。** macOS 不允許 App 設定「並排顯示」，所以處理版是以「置中」方式套用；畫面上看到的仍然是並排效果。
 - **用到 macOS 未公開的部分。** NotchFit 會唯讀系統的桌布紀錄檔，並透過未公開的介面取得選單列高度和各桌面的資訊，後者用來偵測「並排顯示」和預先處理其他桌面。日後 macOS 更新可能改變這些行為。查不到選單列高度時，會改為測量選單列視窗；讀不到桌面資訊時，會退回只處理目前的桌面。
-- **App 沒有 Apple 開發者簽章**，第一次打開需要手動允許，請看「[第一次打開](#第一次打開)」。
+- **App 沒有 Apple 開發者簽章**，使用的是專案自己的固定憑證，第一次打開需要手動允許，請看「[第一次打開](#第一次打開)」。
 
 ### 進階設定
 
@@ -215,16 +220,20 @@ open /Applications/NotchFit.app
 | `Sources/Settings.swift`、`Model.swift`、`Log.swift` | 設定、資料型別、紀錄 |
 | `Sources/IconArt.swift`、`Tools/make_icon.swift` | 用程式繪製 App 圖示並產生 `.icns` |
 | `build.sh` | 編譯並產生 `build/NotchFit.app` |
-| `package_release.sh` | 把編譯好的 App 打包成發布用的 ZIP，並顯示 SHA-256 |
+| `package_release.sh` | 用發布憑證簽署編譯好的 App，打包成發布用的 ZIP，並顯示 SHA-256 |
+| `sign_release.sh`、`Tools/release_signer.swift` | 建立發布憑證，以及用它簽署 App |
+| `Resources/ReleaseSigner.sha256` | 發布憑證的 SHA-256，公開資訊，用來確認簽署者 |
 | `.github/workflows/` | 發布正式版後通知 Homebrew 倉庫更新版本 |
 | `Tools/` | 開發時用的量測工具：`probe`（螢幕與桌布資訊）、`scanline`（量測截圖）、`calib_sequence.sh`（校正流程）、`store_lookup.py`（查桌布紀錄） |
 
 ### 發布新版本
 
 1. 修改 `Resources/Info.plist` 的 `CFBundleShortVersionString` 和 `CFBundleVersion`。
-2. 依序執行 `./build.sh` 和 `./package_release.sh`。
+2. 依序執行 `./build.sh` 和 `./package_release.sh`。後者會用發布憑證簽署 App，憑證不符時會停止。
 3. 建立 `vX.Y.Z` 標籤，並在 GitHub Release 附上 `NotchFit-X.Y.Z.zip`。已經發布的檔案不要再更換，需要修正時請發布新版本。
 4. 正式版發布後，`.github/workflows` 裡的流程會通知 [homebrew-tap](https://github.com/hawkiyc-research/homebrew-tap) 核對並更新版本。倉庫變數 `TAP_APP_CLIENT_ID` 沒有設定時，會略過通知。
+
+發布憑證只需要用 `./sign_release.sh init` 建立一次。加密的私鑰在維護者 Mac 的 `~/.release-signing/NotchFit.p12`，密碼在登入鑰匙圈的「NotchFit release signing」，兩者都不會進入倉庫。私鑰檔案建立後會設為唯讀並鎖定，避免誤刪。**請備份這兩項**：遺失後只能換新憑證，所有使用者更新時都要重新允許一次。
 
 ### 授權
 
@@ -322,7 +331,12 @@ The app has not been notarized by Apple. Whether you installed it with Homebrew 
 
 1. Open NotchFit and close the warning that appears.
 2. In System Settings > Privacy & Security, find NotchFit and click "Open Anyway". Or run `xattr -dr com.apple.quarantine /Applications/NotchFit.app` in Terminal instead, then open it again.
-3. Once it is running, the NotchFit icon appears in the menu bar. You may need to allow it again after an update.
+3. Once it is running, the NotchFit icon appears in the menu bar.
+
+From 0.2.1 on, every version is signed with the same fixed certificate:
+
+- **Updating with Homebrew**: once you have allowed the app, Homebrew checks that the new version is the same app and carries your approval over, so you do not need to allow it again. The exception is updating from 0.2.0, which needs one more approval.
+- **Updating from a downloaded ZIP**: macOS may check the newly downloaded file again and require another "Open Anyway".
 
 If macOS warns about malware or a damaged file, do not open the app.
 
@@ -366,7 +380,7 @@ Background rendering runs in parallel on "CPU cores − 6" workers, leaving 6 co
 - **Unsupported wallpapers**: Apple's built-in dynamic and aerial wallpapers, Photos albums, automatic rotation, and dynamic HEIC files with several images. NotchFit only handles single still photos.
 - **Tile shows as Center in System Settings after processing.** macOS does not let apps set Tile, so the processed copy is applied with Center; the screen still shows the tiled picture.
 - **Undocumented parts of macOS are used.** NotchFit reads the system's wallpaper store (read only) and uses private interfaces to get the menu bar height and to list Spaces; the latter is needed to detect Tile and to pre-render other Spaces. Future macOS updates may change these. If the menu bar height cannot be read, NotchFit measures the menu bar window instead; if Spaces cannot be read, it handles only the current Space.
-- **The app is not signed with a Developer ID**, so it has to be allowed by hand the first time. See [First launch](#first-launch).
+- **The app is not signed with an Apple Developer ID** but with the project's own fixed certificate, so it has to be allowed by hand the first time. See [First launch](#first-launch).
 
 ### Advanced settings
 
@@ -436,16 +450,20 @@ open /Applications/NotchFit.app
 | `Sources/Settings.swift`, `Model.swift`, `Log.swift` | Settings, data types, logging |
 | `Sources/IconArt.swift`, `Tools/make_icon.swift` | Draws the app icon in code and writes the `.icns` |
 | `build.sh` | Compiles and assembles `build/NotchFit.app` |
-| `package_release.sh` | Packs the built app into the release ZIP and prints its SHA-256 |
+| `package_release.sh` | Signs the built app with the release certificate, packs it into the release ZIP and prints its SHA-256 |
+| `sign_release.sh`, `Tools/release_signer.swift` | Create the release certificate and sign the app with it |
+| `Resources/ReleaseSigner.sha256` | SHA-256 of the release certificate; public, used to confirm the signer |
 | `.github/workflows/` | Asks the Homebrew tap to update its version after a stable release |
 | `Tools/` | Development helpers: `probe` (screen and wallpaper info), `scanline` (measures screenshots), `calib_sequence.sh` (calibration run), `store_lookup.py` (wallpaper store lookup) |
 
 ### Releasing a new version
 
 1. Update `CFBundleShortVersionString` and `CFBundleVersion` in `Resources/Info.plist`.
-2. Run `./build.sh`, then `./package_release.sh`.
+2. Run `./build.sh`, then `./package_release.sh`. The latter signs the app with the release certificate and stops if it is not the expected one.
 3. Create the `vX.Y.Z` tag and attach `NotchFit-X.Y.Z.zip` to the GitHub Release. Never replace a published file; release a new version to fix it.
 4. Once a stable release is published, the workflows in `.github/workflows` ask [homebrew-tap](https://github.com/hawkiyc-research/homebrew-tap) to verify it and update its version. Without the repository variable `TAP_APP_CLIENT_ID`, this notice is skipped.
+
+The release certificate is created once with `./sign_release.sh init`. The encrypted private key is stored on the maintainer's Mac in `~/.release-signing/NotchFit.p12` and its password in the login keychain as "NotchFit release signing"; neither goes into the repository. The key file is made read-only and locked once created, so it is not deleted by accident. **Back up both**: if they are lost, a new certificate is needed and every user has to allow the app again after updating.
 
 ### License
 

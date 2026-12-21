@@ -22,7 +22,8 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 "$SWIFTC" -O -swift-version 5 -parse-as-library -sdk "$SDK" -module-cache-path "$CACHE" \
   -o build/make_icon Sources/IconArt.swift Tools/make_icon.swift
 build/make_icon "$APP/Contents/Resources/AppIcon.icns" --preview build/app-icon.png
-# Ad-hoc signature: required on Apple silicon, no developer account needed.
+# Ad-hoc signature: required on Apple silicon, enough for local use. package_release.sh replaces it
+# with the fixed release certificate.
 codesign --force --sign - --timestamp=none "$APP" >/dev/null
 echo "built $APP"
 

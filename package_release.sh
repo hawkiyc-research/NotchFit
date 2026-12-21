@@ -1,5 +1,6 @@
 #!/bin/zsh
-# Packs the built app into the ZIP that is attached to a GitHub Release.
+# Signs the built app with the release certificate and packs it into the ZIP that is attached to a
+# GitHub Release.
 #   ./build.sh && ./package_release.sh
 # DIST_DIR sets the folder that holds NotchFit.app and receives the ZIP (default: build).
 #
@@ -29,11 +30,14 @@ if grep -qaF "$HOME/" "$BINARY"; then
   echo "The executable contains paths of this Mac. Not packing it." >&2
   exit 1
 fi
-codesign --verify --deep --strict "$APP"
 
 ZIP="$DIST_DIR/NotchFit-$VERSION.zip"
 # A published file must never change, so do not replace an existing one silently.
 [[ ! -e "$ZIP" ]] || { echo "$ZIP already exists. Move it away first." >&2; exit 1; }
+
+# Replaces the ad-hoc signature from build.sh, and stops here when the certificate is not the pinned one.
+./sign_release.sh sign "$APP"
+codesign --verify --deep --strict "$APP"
 
 # Leave out Finder metadata; the signature is stored in regular files.
 ditto -c -k --norsrc --noextattr --noqtn --keepParent "$APP" "$ZIP"
