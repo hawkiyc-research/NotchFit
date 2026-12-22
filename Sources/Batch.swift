@@ -409,7 +409,10 @@ final class Batch {
             let shown = Dictionary(DesktopStoreEditor.pictures(s.root).map { ($0.path, $0.choice.url!) }, uniquingKeysWith: { a, _ in a })
             let wrong = work.desktops.filter { shown[$0.key] != $0.value.to.standardizedFileURL }.count
             if wrong > 0 { return "\(wrong) of \(work.desktops.count) desktop entries were not taken" }
-            if let wanted, s.entries.map(\.source) != wanted { return "the list has \(s.entries.count) entries instead of the \(wanted.count) expected" }
+            if let wanted, s.entries.map(\.source) != wanted {
+                if s.entries.count != wanted.count { return "the list has \(s.entries.count) entries instead of the \(wanted.count) expected" }
+                return "\(zip(s.entries.map(\.source), wanted).filter { $0 != $1 }.count) of \(wanted.count) list entries were not taken"
+            }
             return nil
         }
         // macOS may write its old state once more while it quits, so the result must hold for a moment.

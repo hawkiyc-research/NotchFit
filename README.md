@@ -31,7 +31,7 @@ NotchFit 是一個常駐在選單列的小工具。它把選單列那一條變�
 - **自動配合機型和解析度**：選單列高度直接向 macOS 查詢，換機型或改解析度都不需要手動調整。
 - **螢幕範圍**：可選只處理 MacBook 內建螢幕（預設），或處理所有螢幕。
 - **登入時自動啟動**。
-- **介面語言**：繁體中文、英文、西班牙文、德文、法文、日文，依 macOS 的語言設定自動選用。其他語言顯示英文。
+- **介面語言**：繁體中文、英文、西班牙文、德文、法文、日文、韓文，依 macOS 的語言設定自動選用。其他語言顯示英文。
 - **不改動原始照片**：處理好的檔案另外存放，沒有用到的舊檔案會自動清除。請保留原始照片：變更選項、解析度或停用 NotchFit 時，都要用它重新製作或還原。
 - **不會重複處理**：NotchFit 用檔案內容（SHA-256）辨認處理過的圖片，改名、搬移或複製都認得出來，色條不會越疊越厚。
 - **所有桌面一次處理**：打開 NotchFit 後，會一次處理所有桌面和「你的照片」清單，不用逐一切換桌面。
@@ -294,7 +294,7 @@ You keep choosing photos, placement and fill colour in System Settings > Wallpap
 - **Adapts to the Mac and the resolution**: the menu bar height is read from macOS, so nothing needs adjusting on another model or after a resolution change.
 - **Screens**: the built-in MacBook screen only (default), or all screens.
 - **Launch at login**.
-- **Languages**: English, Traditional Chinese, Spanish, German, French and Japanese, chosen from your macOS language settings. Other languages see English.
+- **Languages**: English, Traditional Chinese, Spanish, German, French, Japanese and Korean, chosen from your macOS language settings. Other languages see English.
 - **Originals are never modified**: processed copies are stored separately, and old copies that are no longer needed are removed automatically. Keep your original photos: they are needed to make a new version after a change of options or resolution, and to restore the wallpaper when NotchFit is turned off.
 - **Never processed twice**: NotchFit recognizes processed pictures by their content (SHA-256), even when they were renamed, moved or copied, so the menu bar strip never grows.
 - **Every Space at once**: when NotchFit opens, it handles all Spaces and the Your Photos list in one go. There is no need to visit each Space.
