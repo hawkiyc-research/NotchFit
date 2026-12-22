@@ -84,7 +84,7 @@ struct SystemFiles {
     var store = WallpaperStore.indexURL
     var list = YourPhotos.listURL
     /// Where macOS keeps its copies of the pictures in the list.
-    var copies = YourPhotos.containerURL.appendingPathComponent("Data/Library/Caches", isDirectory: true)
+    var copies = YourPhotos.dataURL.appendingPathComponent("Library/Caches", isDirectory: true)
     var backups = AppPaths.support.appendingPathComponent("Backups", isDirectory: true)
     /// Makes macOS read the files again. Replaced in tests.
     var reload: (_ listChanged: Bool) -> Void = SystemFiles.restartWallpaperPrograms

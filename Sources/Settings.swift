@@ -16,7 +16,7 @@ final class Settings {
         static let reservedCores = "reservedCores"
         static let pollInterval = "pollInterval"
         static let repaired = "repaired"
-        static let photosAccess = "photosAccess"
+        static let photosAccess = "photosDataAccess"   // 0.3.1 used "photosAccess" and asked for the wrong folder
     }
 
     private let d = UserDefaults.standard

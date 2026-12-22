@@ -1,10 +1,11 @@
 import AppKit
 
 /// Permission for the one folder in which macOS keeps "Your Photos". The user gives it by confirming that folder in
-/// an open panel; NotchFit never asks for Full Disk Access. If macOS does not accept the choice for this folder, the
-/// first access makes it ask whether NotchFit may access data from other apps.
+/// an open panel; NotchFit never asks for Full Disk Access. The choice in the panel is the only way: the folder belongs
+/// to a part of macOS and not to an app, so macOS refuses without asking whether NotchFit may access it. The
+/// permission stays when NotchFit is started again.
 enum FolderAccess {
-    static var folderExists: Bool { FileManager.default.fileExists(atPath: YourPhotos.containerURL.path) }
+    static var folderExists: Bool { FileManager.default.fileExists(atPath: YourPhotos.dataURL.path) }
 
     /// Shows the panel with the folder already selected. Returns whether NotchFit can read and write there now.
     static func ask() -> Bool {
@@ -13,12 +14,12 @@ enum FolderAccess {
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
         panel.showsHiddenFiles = true
-        panel.directoryURL = YourPhotos.containerURL
+        panel.directoryURL = YourPhotos.dataURL
         panel.message = localized("Click Allow to give NotchFit access to this folder. Do not choose another one.")
         panel.prompt = localized("Allow")
         NSApp.activate(ignoringOtherApps: true)
         guard panel.runModal() == .OK, let url = panel.url else { Log.info("folder access: cancelled"); return false }
-        guard url.standardizedFileURL.resolvingSymlinksInPath().path == YourPhotos.containerURL.standardizedFileURL.resolvingSymlinksInPath().path else {
+        guard url.standardizedFileURL.resolvingSymlinksInPath().path == YourPhotos.dataURL.standardizedFileURL.resolvingSymlinksInPath().path else {
             Log.info("folder access: another folder was chosen: \(url.path)")
             return false
         }

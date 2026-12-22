@@ -8,7 +8,10 @@ import Foundation
 enum YourPhotos {
     static let containerURL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Containers/com.apple.wallpaper.extension.image", isDirectory: true)
-    static let listURL = containerURL.appendingPathComponent("Data/Library/Preferences/com.apple.wallpaper.extension.image.plist")
+    /// The part of the container that holds the list and the copies, and the folder the user has to allow: macOS
+    /// protects this one, and permission for the container around it does not count.
+    static let dataURL = containerURL.appendingPathComponent("Data", isDirectory: true)
+    static let listURL = dataURL.appendingPathComponent("Library/Preferences/com.apple.wallpaper.extension.image.plist")
     static let key = "ChoiceRequests.ImageFiles"
 
     struct Entry {

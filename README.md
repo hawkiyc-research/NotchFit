@@ -142,7 +142,7 @@ brew uninstall --cask hawkiyc-research/tap/notchfit
 | 修復「你的照片」⋯ | 重新檢查所有桌面和清單，補回缺漏的照片（見下方說明） | |
 | 結束 NotchFit | 把所有桌面和「你的照片」換回原本的照片，然後結束 | |
 
-**第一次打開**：NotchFit 會請你允許它取用「你的照片」的檔案夾。視窗會先選好檔案夾，按「允許」即可。這是 macOS 存放清單的那一個檔案夾（`~/Library/Containers/com.apple.wallpaper.extension.image`），NotchFit 不需要取用整個磁碟。選「稍後」也能使用，但只會處理桌面；之後可以從選單的「修復「你的照片」」允許。
+**第一次打開**：NotchFit 會請你允許它取用「你的照片」的檔案夾。視窗會先選好檔案夾，按「允許」即可。這是 macOS 存放清單的那一個檔案夾（`~/Library/Containers/com.apple.wallpaper.extension.image/Data`），NotchFit 不需要取用整個磁碟。選「稍後」也能使用，但只會處理桌面；之後可以從選單的「修復「你的照片」」允許。
 
 **一次處理所有桌面**：
 
@@ -405,7 +405,7 @@ Photos, placement and fill colour are set in System Settings > Wallpaper, and No
 | Repair “Your Photos”… | Check all Spaces and the list again and add back missing photos (see below) | |
 | Quit NotchFit | Put your original photos back on all Spaces and in Your Photos, then quit | |
 
-**First launch**: NotchFit asks for access to the folder of Your Photos. The folder is already selected in the window; just click "Allow". It is the one folder in which macOS keeps the list (`~/Library/Containers/com.apple.wallpaper.extension.image`); NotchFit does not need access to your whole disk. With "Later" NotchFit still works but only handles the Spaces; you can allow it afterwards with "Repair “Your Photos”" in the menu.
+**First launch**: NotchFit asks for access to the folder of Your Photos. The folder is already selected in the window; just click "Allow". It is the one folder in which macOS keeps the list (`~/Library/Containers/com.apple.wallpaper.extension.image/Data`); NotchFit does not need access to your whole disk. With "Later" NotchFit still works but only handles the Spaces; you can allow it afterwards with "Repair “Your Photos”" in the menu.
 
 **All Spaces at once**:
 

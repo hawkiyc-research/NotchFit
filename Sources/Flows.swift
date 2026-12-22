@@ -43,7 +43,9 @@ final class Flows {
     /// Converts all desktops and "Your Photos". The first time, it explains why NotchFit needs the folder and asks.
     func launch() {
         guard settings.enabled else { return }
-        let first = settings.photosAccess == .notAsked && FolderAccess.folderExists
+        // Also asks again when macOS no longer accepts a permission given earlier.
+        let first = FolderAccess.folderExists
+            && (settings.photosAccess == .notAsked || (settings.photosAccess == .allowed && !FolderAccess.works()))
         if first {
             controller.hold()   // nothing changes behind the dialogs
             askForAccess()
