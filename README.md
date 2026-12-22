@@ -34,6 +34,8 @@ NotchFit 是一個常駐在選單列的小工具。它把選單列那一條變�
 - **介面語言**：繁體中文、英文、西班牙文、德文、法文、日文，依 macOS 的語言設定自動選用。其他語言顯示英文。
 - **不改動原始照片**：處理好的檔案另外存放，沒有用到的舊檔案會自動清除。請保留原始照片：變更選項、解析度或停用 NotchFit 時，都要用它重新製作或還原。
 - **不會重複處理**：NotchFit 用檔案內容（SHA-256）辨認處理過的圖片，改名、搬移或複製都認得出來，色條不會越疊越厚。
+- **所有桌面一次處理**：打開 NotchFit 後，會一次處理所有桌面和「你的照片」清單，不用逐一切換桌面。
+- **關閉或結束時換回原圖**：取消「啟用」或結束 NotchFit 時，所有桌面和「你的照片」會一次換回原本的照片。
 
 ### 系統需求
 
@@ -79,6 +81,8 @@ brew update
 ```bash
 brew upgrade --cask hawkiyc-research/tap/notchfit
 ```
+
+更新時 Homebrew 會結束執行中的 NotchFit，NotchFit 會先把桌面換回原本的照片。新版打開後會再次處理。
 
 **移除：** 請先照「[解除安裝](#解除安裝)」換回原本的桌布，再執行：
 
@@ -129,13 +133,27 @@ brew uninstall --cask hawkiyc-research/tap/notchfit
 
 | 選項 | 說明 | 預設 |
 |---|---|---|
-| 啟用 | 總開關。關閉後，各桌面會換回原本的照片 | 開 |
+| 啟用 | 總開關。關閉後，所有桌面和「你的照片」會一次換回原本的照片 | 開 |
 | 背景圖片排在選單列下方 | 開：照片排在選單列以下。關：照片鋪滿整個螢幕，黑條蓋在上方 | 開 |
 | 選單列顏色 | 黑色，或背景圖片的填充顏色（跟隨系統設定） | 黑色 |
 | 圓角 | 選單列下方桌布的左上角和右上角畫成圓角 | 關 |
 | 螢幕 | 只限 MacBook 螢幕（只處理內建螢幕），或所有螢幕 | 只限 MacBook 螢幕 |
 | 在登入時打開 | 登入時自動啟動 | 關 |
-| 結束 NotchFit | 結束程式 | |
+| 修復「你的照片」⋯ | 重新檢查所有桌面和清單，補回缺漏的照片（見下方說明） | |
+| 結束 NotchFit | 把所有桌面和「你的照片」換回原本的照片，然後結束 | |
+
+**第一次打開**：NotchFit 會請你允許它取用「你的照片」的檔案夾。視窗會先選好檔案夾，按「允許」即可。這是 macOS 存放清單的那一個檔案夾（`~/Library/Containers/com.apple.wallpaper.extension.image`），NotchFit 不需要取用整個磁碟。選「稍後」也能使用，但只會處理桌面；之後可以從選單的「修復「你的照片」」允許。
+
+**一次處理所有桌面**：
+
+1. NotchFit 用檔案內容（SHA-256）辨認每張圖片是原圖還是處理版，處理過的不會再處理一次。
+2. 每張照片做一張帶有標記的處理版，換掉所有桌面和清單裡的原圖。重複的項目只留一筆。
+3. 從舊版更新時，會依對照表找回清單缺漏的照片。照片檔案如果已經移動或刪除，就維持原樣。
+4. 更改前先備份系統的桌布設定，更改後再讀回核對；macOS 沒有採用時會自動還原。
+
+套用時 macOS 會重新載入桌布，畫面會閃一下。你的照片檔案不會被更改。
+
+**結束 NotchFit**：從選單結束，或由其他程式要求結束（例如 Homebrew 更新）時，都會先換回原本的照片。登出或關機時會直接結束，下次登入後桌面維持處理版。
 
 ### 運作方式
 
@@ -148,11 +166,12 @@ brew uninstall --cask hawkiyc-research/tap/notchfit
 
 ### 已知限制
 
-- **macOS 只允許 App 設定「目前顯示中」那個桌面的桌布。** 所以設定變更後，每個桌面要等你第一次切過去才會更新，那一下會短暫看到原圖。
+- **套用時畫面會閃一下。** macOS 只在桌布程式啟動時讀取設定，所以打開、結束 NotchFit 或變更選項時，NotchFit 會重新啟動 macOS 的桌布程式。
 - **不支援的桌布類型**：Apple 內建的動態桌布和空拍桌布、「照片」App 的相簿、自動輪播，以及含多張影像的動態 HEIC 檔。NotchFit 只處理單張的一般照片檔。
-- **「並排顯示」的照片處理後，系統設定會顯示成「置中」。** macOS 不允許 App 設定「並排顯示」，所以處理版是以「置中」方式套用；畫面上看到的仍然是並排效果。
-- **「你的照片」清單會換成處理過的版本。** 你在「系統設定 > 背景圖片」加入一張照片並停留幾秒後，NotchFit 會把清單裡的這張照片換成處理過的版本，每張照片一筆，之後可以直接從清單切換。照片檔案本身不受影響。只在清單裡、還沒有顯示過的照片會維持原樣，等你選用時才更換。
-- **用到 macOS 未公開的部分。** NotchFit 會唯讀系統的桌布紀錄檔，並透過未公開的介面取得選單列高度和各桌面的資訊，後者用來偵測「並排顯示」和預先處理其他桌面。日後 macOS 更新可能改變這些行為。查不到選單列高度時，會改為測量選單列視窗；讀不到桌面資訊時，會退回只處理目前的桌面。
+- **新選的「並排顯示」照片，處理後可能顯示成「置中」。** macOS 不允許 App 對目前的桌面設定「並排顯示」；畫面上看到的仍然是並排效果。
+- **「你的照片」清單會換成處理過的版本。** 每張照片一筆，可以直接從清單切換。之後新增的照片，停留幾秒後也會換成處理版。以整個檔案夾或「照片」App 相簿加入的項目不會更改，只處理桌面正在使用的那一張。
+- **關機後不會自動換回。** 登出或關機時 NotchFit 直接結束，桌面會保留處理版。想換回原圖，請先從選單結束 NotchFit。
+- **用到 macOS 未公開的部分。** NotchFit 會更改系統的桌布紀錄檔和「你的照片」清單，並透過未公開的介面取得選單列高度和各桌面的資訊。日後 macOS 更新可能改變這些格式；遇到不認得的格式時，NotchFit 不會寫入，並改為在你切到每個桌面時逐一處理。查不到選單列高度時，會改為測量選單列視窗。
 - **App 沒有 Apple 開發者簽章**，使用的是專案自己的固定憑證，第一次打開需要手動允許，請看「[第一次打開](#第一次打開)」。
 
 ### 進階設定
@@ -170,26 +189,29 @@ defaults write io.github.hawkiyc.NotchFit pollInterval -float 2       # 檢查�
 
 ### 回報問題
 
-請到 [Issues](../../issues) 回報，並附上執行紀錄 `~/Library/Logs/NotchFit.log`。裡面有 Mac 機型、解析度、鏡頭開孔大小和選單列高度，也會有你的桌布檔名，有時是完整路徑，張貼前可以先檢查內容。
+請到 [Issues](../../issues) 回報，並附上執行紀錄 `~/Library/Logs/NotchFit.log`。裡面有 Mac 機型、解析度、鏡頭開孔大小和選單列高度，每次啟動時各桌面使用的圖片，以及每次轉換、換回和結束的結果。也會有你的桌布檔名，有時是完整路徑，張貼前可以先檢查內容。
+
+更改系統桌布設定前的備份在 `~/Library/Application Support/NotchFit/Backups/`，需要時可以一起附上。備份裡也有照片的路徑。
 
 ### 檔案位置
 
 | 內容 | 位置 |
 |---|---|
-| 處理好的桌布 | `~/Library/Application Support/NotchFit/Generated/` |
+| 處理好的桌布 | `~/Library/Application Support/NotchFit/Generated/`（每個檔案的延伸屬性記著原圖路徑、原圖的 SHA-256、縮放方式和填充色，對照表遺失時用來重建） |
 | 處理版與原圖的對照表（含檔案的 SHA-256） | `~/Library/Application Support/NotchFit/registry.json` |
 | 執行紀錄 | `~/Library/Logs/NotchFit.log`（超過 2 MB 時，舊內容移到同一資料夾的 `NotchFit.log.old`） |
 | 選項設定 | `~/Library/Preferences/io.github.hawkiyc.NotchFit.plist` |
+| 系統桌布設定的備份 | `~/Library/Application Support/NotchFit/Backups/`（最早的一份和最近 10 份） |
 
 ### 解除安裝
 
-1. 在選單取消「啟用」，然後把每個桌面都切過一次，讓它們換回原本的照片。如果跳過這一步，刪掉處理版之後，還沒換回來的桌面會找不到桌布。
-2. 取消「在登入時打開」，再選「結束 NotchFit」。
+1. 在選單取消「在登入時打開」。
+2. 選「結束 NotchFit」。所有桌面會先換回原本的照片。如果跳過這一步就刪掉處理版，桌面會找不到桌布。
 3. 刪除 App 和它的檔案：
    - 用 Homebrew 安裝的：執行 `brew uninstall --cask --zap hawkiyc-research/tap/notchfit`。`--zap` 會把上表列出的檔案和資料夾一起移到垃圾桶；不加 `--zap` 就只移除 App。
    - 用 ZIP 安裝的：刪除 `/Applications/NotchFit.app`，以及上表列出的檔案和資料夾。
 
-第 2 步一定要在刪除 App 之前做：登入項目只能由 NotchFit 自己取消，App 刪掉後就沒有程式能取消它。
+第 1 步一定要在刪除 App 之前做：登入項目只能由 NotchFit 自己取消，App 刪掉後就沒有程式能取消它。
 
 **如果已經刪掉 App，卻沒有先取消「在登入時打開」：** NotchFit 不會再被啟動，但「系統設定 > 一般 > 登入項目與延伸功能」裡可能留下一筆 NotchFit。可以這樣清除：
 
@@ -201,18 +223,17 @@ defaults write io.github.hawkiyc.NotchFit pollInterval -float 2       # 檢查�
 需要 Xcode，或只裝 Command Line Tools（`xcode-select --install`）。這個專案沒有 Xcode 專案檔，直接用編譯腳本：
 
 ```bash
-./build.sh                                        # 產生 build/NotchFit.app
-ditto build/NotchFit.app /Applications/NotchFit.app
+./build.sh --install    # 編譯並安裝到 /Applications
 open /Applications/NotchFit.app
 ```
 
-`./build.sh --tools` 會另外編譯開發用的量測工具。
+已經用 Homebrew 安裝時，請先移除再使用 `--install`。`./build.sh --tools` 會另外編譯開發用的量測工具。
 
 ### 專案結構
 
 | 路徑 | 內容 |
 |---|---|
-| `Sources/main.swift` | App 進入點，另有離線排版測試模式（`--render`） |
+| `Sources/main.swift` | App 進入點，另有離線排版測試模式（`--render`）和批次轉換測試模式（`--batch`，可以只處理複本） |
 | `Sources/Controller.swift` | 偵測桌面、桌布、螢幕變更，決定何時處理和套用 |
 | `Sources/Renderer.swift` | 排版與輸出處理版 |
 | `Sources/RenderQueue.swift` | 平行處理佇列與對照表 |
@@ -220,11 +241,17 @@ open /Applications/NotchFit.app
 | `Sources/Screens.swift` | 螢幕尺寸、選單列高度、桌面（Spaces）資訊 |
 | `Sources/ContentHashes.swift` | 計算圖片內容的 SHA-256，用來辨認圖片 |
 | `Sources/PhotoList.swift`、`Helper/NotchFitKeep.swift` | 讓處理版留在「你的照片」清單；後者是 App 內附的小工具 |
+| `Sources/YourPhotos.swift` | 讀取和編輯「你的照片」清單的格式 |
+| `Sources/SystemFiles.swift` | 編輯系統的桌布紀錄檔、備份、寫入與重新載入 |
+| `Sources/FolderAccess.swift` | 請使用者允許取用「你的照片」的檔案夾 |
+| `Sources/Batch.swift` | 一次轉換或換回所有桌面和「你的照片」 |
+| `Sources/Flows.swift` | 打開、變更選項、修復與結束的流程和對話框 |
 | `Sources/Cleanup.swift` | 清除沒在用的處理版 |
 | `Sources/StatusMenu.swift` | 選單列圖示與選單 |
 | `Sources/Settings.swift`、`Model.swift`、`Log.swift` | 設定、資料型別、紀錄 |
 | `Sources/IconArt.swift`、`Tools/make_icon.swift` | 用程式繪製 App 圖示並產生 `.icns` |
-| `build.sh` | 編譯並產生 `build/NotchFit.app` |
+| `build.sh` | 在暫存檔案夾編譯並組裝 App；加上 `--install` 會安裝到 `/Applications` |
+| `app_copies.sh`、`Tools/registered_copies.swift` | 刪除組裝用的 App，並檢查 macOS 是否登記了多餘的副本 |
 | `package_release.sh` | 用發布憑證簽署編譯好的 App，打包成發布用的 ZIP，並顯示 SHA-256 |
 | `sign_release.sh`、`Tools/release_signer.swift` | 建立發布憑證，以及用它簽署 App |
 | `Resources/*.lproj/Localizable.strings` | 選單與訊息的各語言文字。新增語言時，複製 `en.lproj` 並翻譯等號右邊的文字 |
@@ -235,7 +262,7 @@ open /Applications/NotchFit.app
 ### 發布新版本
 
 1. 修改 `Resources/Info.plist` 的 `CFBundleShortVersionString` 和 `CFBundleVersion`。
-2. 依序執行 `./build.sh` 和 `./package_release.sh`。後者會用發布憑證簽署 App，憑證不符時會停止。
+2. 依序執行 `./build.sh` 和 `./package_release.sh`。後者會用發布憑證簽署 App，憑證不符時會停止；打包後會刪除組裝用的 App，只留下 ZIP，並檢查有沒有多餘的副本，避免更新工具因為找到多份 App 而停止。
 3. 建立 `vX.Y.Z` 標籤，並在 GitHub Release 附上 `NotchFit-X.Y.Z.zip`。已經發布的檔案不要再更換，需要修正時請發布新版本。
 4. 正式版發布後，`.github/workflows` 裡的流程會通知 [homebrew-tap](https://github.com/hawkiyc-research/homebrew-tap) 核對並更新版本。倉庫變數 `TAP_APP_CLIENT_ID` 沒有設定時，會略過通知。
 
@@ -270,6 +297,8 @@ You keep choosing photos, placement and fill colour in System Settings > Wallpap
 - **Languages**: English, Traditional Chinese, Spanish, German, French and Japanese, chosen from your macOS language settings. Other languages see English.
 - **Originals are never modified**: processed copies are stored separately, and old copies that are no longer needed are removed automatically. Keep your original photos: they are needed to make a new version after a change of options or resolution, and to restore the wallpaper when NotchFit is turned off.
 - **Never processed twice**: NotchFit recognizes processed pictures by their content (SHA-256), even when they were renamed, moved or copied, so the menu bar strip never grows.
+- **Every Space at once**: when NotchFit opens, it handles all Spaces and the Your Photos list in one go. There is no need to visit each Space.
+- **Original photos back when off**: turning off "Enabled" or quitting NotchFit puts your own photos back on all Spaces and in Your Photos at once.
 
 ### Requirements
 
@@ -315,6 +344,8 @@ brew update
 ```bash
 brew upgrade --cask hawkiyc-research/tap/notchfit
 ```
+
+Homebrew quits the running NotchFit during the update, and NotchFit puts your original photos back first. The new version processes them again when it opens.
 
 **Remove:** follow [Uninstall](#uninstall) first to get your original wallpapers back, then run:
 
@@ -365,13 +396,27 @@ Photos, placement and fill colour are set in System Settings > Wallpaper, and No
 
 | Item | What it does | Default |
 |---|---|---|
-| Enabled | Master switch. When turned off, each Space gets its original photo back | On |
+| Enabled | Main switch. Turning it off puts your original photos back on all Spaces and in Your Photos | On |
 | Fit Wallpaper Below Menu Bar | On: lay the picture out below the menu bar. Off: cover the whole screen and paint the bar over it | On |
 | Menu Bar Color | Black, or Wallpaper Fill Color (follows the fill colour in System Settings) | Black |
 | Rounded Corners | Round the top left and top right corners of the wallpaper below the menu bar | Off |
 | Screens | MacBook Screen Only (built-in display), or All Screens | MacBook Screen Only |
 | Launch at Login | Start NotchFit when you log in | Off |
-| Quit NotchFit | Quit the app | |
+| Repair “Your Photos”… | Check all Spaces and the list again and add back missing photos (see below) | |
+| Quit NotchFit | Put your original photos back on all Spaces and in Your Photos, then quit | |
+
+**First launch**: NotchFit asks for access to the folder of Your Photos. The folder is already selected in the window; just click "Allow". It is the one folder in which macOS keeps the list (`~/Library/Containers/com.apple.wallpaper.extension.image`); NotchFit does not need access to your whole disk. With "Later" NotchFit still works but only handles the Spaces; you can allow it afterwards with "Repair “Your Photos”" in the menu.
+
+**All Spaces at once**:
+
+1. NotchFit tells originals from processed versions by their content (SHA-256), so nothing is processed twice.
+2. It makes one marked processed version of each photo and puts it in place of the original on all Spaces and in the list. Duplicate entries become one.
+3. After an update from an earlier version, it uses its records to add back photos missing from the list. If a photo file has been moved or deleted, its entry stays as it is.
+4. It backs up the system's wallpaper settings first and reads them back afterwards. If macOS did not take the change, the previous settings are put back.
+
+macOS reloads the wallpaper at that moment, so the screen flashes once. Your photo files are not changed.
+
+**Quit NotchFit**: your original photos come back first, whether you quit from the menu or another program asks for it (such as a Homebrew update). When you log out or shut down, NotchFit quits at once and the Spaces keep their processed versions after the next login.
 
 ### How it works
 
@@ -384,11 +429,12 @@ Background rendering runs in parallel on "CPU cores − 6" workers, leaving 6 co
 
 ### Known limitations
 
-- **macOS only lets apps set the wallpaper of the Space currently shown.** After a change, each Space updates the first time you switch to it, and the original photo shows briefly at that moment.
+- **The screen flashes once when a change is applied.** macOS reads these settings only when its wallpaper programs start, so NotchFit restarts them when it opens, quits or an option changes.
 - **Unsupported wallpapers**: Apple's built-in dynamic and aerial wallpapers, Photos albums, automatic rotation, and dynamic HEIC files with several images. NotchFit only handles single still photos.
-- **Tile shows as Center in System Settings after processing.** macOS does not let apps set Tile, so the processed copy is applied with Center; the screen still shows the tiled picture.
-- **Your Photos lists the processed versions.** After you add a photo in System Settings > Wallpaper and stay on it for a few seconds, NotchFit replaces it in the list with the processed version, one entry per photo, and you can switch between them right there. The photo file itself is not affected. Photos that are in the list but have not been shown yet stay as they are until you pick them.
-- **Undocumented parts of macOS are used.** NotchFit reads the system's wallpaper store (read only) and uses private interfaces to get the menu bar height and to list Spaces; the latter is needed to detect Tile and to pre-render other Spaces. Future macOS updates may change these. If the menu bar height cannot be read, NotchFit measures the menu bar window instead; if Spaces cannot be read, it handles only the current Space.
+- **A newly picked photo with Tile may show as Center after processing.** macOS does not let apps set Tile on the current Space; the screen still shows the tiled picture.
+- **Your Photos lists the processed versions.** There is one entry per photo, and you can switch between them right there. Photos you add later are replaced after a few seconds on screen. Items added as a whole folder or as a Photos album are not changed; only the picture a Space is using is processed.
+- **Shutting down does not put the originals back.** NotchFit quits at once when you log out or shut down, and the Spaces keep their processed versions. To get the originals back, quit NotchFit from its menu first.
+- **It relies on undocumented parts of macOS.** NotchFit edits the system's wallpaper store and the Your Photos list, and uses private interfaces for the menu bar height and Space information. A future macOS update may change these formats. If NotchFit does not recognize one, it does not write to it and handles each Space when you switch to it instead. If the menu bar height is unavailable, it measures the menu bar window.
 - **The app is not signed with an Apple Developer ID** but with the project's own fixed certificate, so it has to be allowed by hand the first time. See [First launch](#first-launch).
 
 ### Advanced settings
@@ -406,26 +452,29 @@ The reserved core count can also be set with the `NOTCHFIT_RESERVED_CORES` envir
 
 ### Reporting problems
 
-Open an [issue](../../issues) and attach the log, `~/Library/Logs/NotchFit.log`. It records the Mac model, resolution, camera cutout size and menu bar height. It also contains the file names of your wallpapers, sometimes with their full paths, so you may want to check it before posting.
+Open an [issue](../../issues) and attach the log, `~/Library/Logs/NotchFit.log`. It records the Mac model, resolution, camera cutout size and menu bar height, the picture of every Space at each launch, and the result of every conversion, restore and quit. It also contains the file names of your wallpapers, sometimes with their full paths, so you may want to check it before posting.
+
+Backups of the system's wallpaper settings from before each change are in `~/Library/Application Support/NotchFit/Backups/`; attach one if it helps. They contain the paths of your photos too.
 
 ### File locations
 
 | What | Where |
 |---|---|
-| Processed wallpapers | `~/Library/Application Support/NotchFit/Generated/` |
+| Processed wallpapers | `~/Library/Application Support/NotchFit/Generated/` (an extended attribute on each file records the original's path and SHA-256, the placement and the fill colour, used to rebuild the map if it is lost) |
 | Map from processed copies to originals, with the SHA-256 of the files | `~/Library/Application Support/NotchFit/registry.json` |
 | Log | `~/Library/Logs/NotchFit.log` (past 2 MB the old content moves to `NotchFit.log.old` in the same folder) |
 | Preferences | `~/Library/Preferences/io.github.hawkiyc.NotchFit.plist` |
+| Backups of the system's wallpaper settings | `~/Library/Application Support/NotchFit/Backups/` (the first one and the latest 10) |
 
 ### Uninstall
 
-1. Turn off "Enabled" in the menu, then visit every Space once so each gets its original photo back. If you skip this, Spaces that were not restored lose their wallpaper once the processed copies are deleted.
-2. Turn off "Launch at Login", then choose "Quit NotchFit".
+1. Turn off "Launch at Login" in the menu.
+2. Choose "Quit NotchFit". All Spaces get their original photos back first. If you skip this and delete the processed copies, the Spaces lose their wallpaper.
 3. Delete the app and its files:
    - Installed with Homebrew: run `brew uninstall --cask --zap hawkiyc-research/tap/notchfit`. `--zap` also moves the files and folders listed above to the Trash; without it, only the app is removed.
    - Installed from the ZIP: delete `/Applications/NotchFit.app` and the files and folders listed above.
 
-Do step 2 before deleting the app: only NotchFit itself can remove its login item, and once the app is gone nothing can.
+Do step 1 before deleting the app: only NotchFit itself can remove its login item, and once the app is gone nothing can.
 
 **If you already deleted the app without turning off "Launch at Login":** NotchFit will not start again, but an entry for it may remain in System Settings > General > Login Items & Extensions. To clear it:
 
@@ -437,18 +486,17 @@ Do step 2 before deleting the app: only NotchFit itself can remove its login ite
 Requires Xcode or just the Command Line Tools (`xcode-select --install`). There is no Xcode project; use the build script:
 
 ```bash
-./build.sh                                        # builds build/NotchFit.app
-ditto build/NotchFit.app /Applications/NotchFit.app
+./build.sh --install    # builds and installs to /Applications
 open /Applications/NotchFit.app
 ```
 
-`./build.sh --tools` also builds the developer measurement tools.
+If NotchFit is installed with Homebrew, uninstall it before using `--install`. `./build.sh --tools` also builds the developer measurement tools.
 
 ### Project layout
 
 | Path | Contents |
 |---|---|
-| `Sources/main.swift` | App entry point, plus an offline layout test mode (`--render`) |
+| `Sources/main.swift` | App entry point, plus an offline layout test mode (`--render`) and a batch test mode (`--batch`, which can work on copies only) |
 | `Sources/Controller.swift` | Watches Space, wallpaper and display changes; decides when to render and apply |
 | `Sources/Renderer.swift` | Layout and output of processed copies |
 | `Sources/RenderQueue.swift` | Parallel render queue and the processed-copy registry |
@@ -456,11 +504,17 @@ open /Applications/NotchFit.app
 | `Sources/Screens.swift` | Screen size, menu bar height and Space information |
 | `Sources/ContentHashes.swift` | SHA-256 of picture contents, used to recognize pictures |
 | `Sources/PhotoList.swift`, `Helper/NotchFitKeep.swift` | Keep processed copies in Your Photos; the latter is a small helper inside the app |
+| `Sources/YourPhotos.swift` | Reads and edits the format of the Your Photos list |
+| `Sources/SystemFiles.swift` | Edits the system wallpaper store; backs up, writes and reloads |
+| `Sources/FolderAccess.swift` | Asks the user for access to the Your Photos folder |
+| `Sources/Batch.swift` | Converts or puts back all Spaces and Your Photos at once |
+| `Sources/Flows.swift` | Launch, option change, repair and quit, with their dialogs |
 | `Sources/Cleanup.swift` | Removes processed copies nothing uses |
 | `Sources/StatusMenu.swift` | Menu bar icon and menu |
 | `Sources/Settings.swift`, `Model.swift`, `Log.swift` | Settings, data types, logging |
 | `Sources/IconArt.swift`, `Tools/make_icon.swift` | Draws the app icon in code and writes the `.icns` |
-| `build.sh` | Compiles and assembles `build/NotchFit.app` |
+| `build.sh` | Compiles and assembles the app in a temporary folder; `--install` puts it in `/Applications` |
+| `app_copies.sh`, `Tools/registered_copies.swift` | Delete the assembled app and check whether macOS has extra copies registered |
 | `package_release.sh` | Signs the built app with the release certificate, packs it into the release ZIP and prints its SHA-256 |
 | `sign_release.sh`, `Tools/release_signer.swift` | Create the release certificate and sign the app with it |
 | `Resources/*.lproj/Localizable.strings` | Menu and message text for each language. To add one, copy `en.lproj` and translate the text to the right of the equals sign |
@@ -471,7 +525,7 @@ open /Applications/NotchFit.app
 ### Releasing a new version
 
 1. Update `CFBundleShortVersionString` and `CFBundleVersion` in `Resources/Info.plist`.
-2. Run `./build.sh`, then `./package_release.sh`. The latter signs the app with the release certificate and stops if it is not the expected one.
+2. Run `./build.sh`, then `./package_release.sh`. The latter signs the app with the release certificate and stops if it is not the expected one. It then deletes the assembled app, leaving only the ZIP, and checks for extra copies, because updaters may stop when they find several.
 3. Create the `vX.Y.Z` tag and attach `NotchFit-X.Y.Z.zip` to the GitHub Release. Never replace a published file; release a new version to fix it.
 4. Once a stable release is published, the workflows in `.github/workflows` ask [homebrew-tap](https://github.com/hawkiyc-research/homebrew-tap) to verify it and update its version. Without the repository variable `TAP_APP_CLIENT_ID`, this notice is skipped.
 

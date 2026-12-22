@@ -15,6 +15,8 @@ final class Settings {
         static let barHeightAdjust = "barHeightAdjust"
         static let reservedCores = "reservedCores"
         static let pollInterval = "pollInterval"
+        static let repaired = "repaired"
+        static let photosAccess = "photosAccess"
     }
 
     private let d = UserDefaults.standard
@@ -81,4 +83,18 @@ final class Settings {
     }
 
     var pollInterval: TimeInterval { max(0.5, d.double(forKey: K.pollInterval)) }
+
+    /// Which repairs of earlier versions' leftovers are done (see Flows.repairVersion).
+    var repaired: Int {
+        get { d.integer(forKey: K.repaired) }
+        set { d.set(newValue, forKey: K.repaired) }
+    }
+
+    enum PhotosAccess: Int { case notAsked, allowed, declined }
+
+    /// The user's answer to whether NotchFit may use the folder of "Your Photos".
+    var photosAccess: PhotosAccess {
+        get { PhotosAccess(rawValue: d.integer(forKey: K.photosAccess)) ?? .notAsked }
+        set { d.set(newValue.rawValue, forKey: K.photosAccess) }
+    }
 }

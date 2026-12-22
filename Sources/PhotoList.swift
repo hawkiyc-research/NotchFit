@@ -1,5 +1,4 @@
-import CoreGraphics
-import Foundation
+import AppKit
 
 /// Keeps processed pictures in "Your Photos" (System Settings > Wallpaper).
 ///
@@ -9,19 +8,27 @@ import Foundation
 /// So NotchFit removes an entry by setting its picture again and then setting another one, and keeps an entry by
 /// letting the helper, a plain program, set the picture on screen once more.
 enum PhotoList {
-    /// Runs the helper for the picture at `url`; reports on the main thread whether the entry was kept.
-    typealias Keeper = (_ display: CGDirectDisplayID, _ url: URL, _ completion: @escaping (Bool) -> Void) -> Void
+    /// Runs the helper for the picture at `url`, only while `space` is shown; reports on the main thread whether
+    /// the entry was kept.
+    typealias Keeper = (_ display: CGDirectDisplayID, _ url: URL, _ space: String?, _ completion: @escaping (Bool) -> Void) -> Void
 
     private static let timeout: TimeInterval = 5
 
-    static func keep(_ display: CGDirectDisplayID, _ url: URL, _ completion: @escaping (Bool) -> Void) {
+    static func keep(_ display: CGDirectDisplayID, _ url: URL, _ space: String?, _ completion: @escaping (Bool) -> Void) {
+        run([String(display), url.path], space, completion)
+    }
+
+    private static func run(_ arguments: [String], _ space: String?, _ completion: @escaping (Bool) -> Void) {
         let helper = Process()
         helper.executableURL = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/NotchFitKeep")
-        helper.arguments = [String(display), url.path]
+        helper.arguments = arguments + (space.map { ["space=" + $0] } ?? [])
         helper.standardOutput = FileHandle.nullDevice
         helper.standardError = FileHandle.nullDevice
         helper.terminationHandler = { p in
             let ok = p.terminationReason == .exit && p.terminationStatus == 0
+            if p.terminationReason == .exit && p.terminationStatus == 4 {
+                Log.error("the Space changed while the helper set \(URL(fileURLWithPath: arguments[1]).lastPathComponent); it may be on another Space")
+            }
             DispatchQueue.main.async { completion(ok) }
         }
         do { try helper.run() } catch {

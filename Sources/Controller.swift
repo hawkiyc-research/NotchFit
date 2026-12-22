@@ -1,9 +1,9 @@
 import AppKit
 
 /// Watches wallpaper, Space and display changes and keeps each Space's wallpaper replaced by a processed
-/// copy (or restores the original when disabled). macOS only lets an app set the wallpaper of the Space
-/// currently shown, so every Space is handled when it becomes visible; other Spaces are pre-rendered so that
-/// switching to them only needs the (fast) set call.
+/// copy (or restores the original when disabled). Batch changes all Spaces at once at launch and when settings
+/// change; this class handles what happens in between, such as a new photo, a new Space or another display. For
+/// that it sets the wallpaper of the Space on screen, the only one macOS lets an app set, when it becomes visible.
 /// Main-thread only.
 final class Controller {
     private let settings: Settings
@@ -11,6 +11,15 @@ final class Controller {
     private let renders: RenderQueue
     private let hashes: ContentHashes
     private let keepListed: PhotoList.Keeper
+    private let batch: Batch
+    /// While a batch runs, it alone changes wallpapers.
+    private(set) var paused = false
+    /// Set by "Quit NotchFit": every desktop gets its photo back first, then `onRestored` quits the app.
+    private(set) var quitting = false
+    var onRestored: (() -> Void)?
+    private var quitTimer: Timer?
+    /// Whether NotchFit processes wallpapers now; when not, it puts the photos back.
+    private var active: Bool { settings.enabled && !quitting }
 
     private var lastGeometry: [String: ScreenGeometry] = [:]
     private var lastSignature: [String: String] = [:]
@@ -100,13 +109,16 @@ final class Controller {
         self.settings = settings
         self.registry = registry
         self.renders = renders
+        batch = Batch(registry: registry, hashes: hashes, renders: renders, settings: settings)
+        batch.mayUseList = { settings.photosAccess == .allowed }
     }
 
     func start() {
         let ws = NSWorkspace.shared.notificationCenter
         observers.append(ws.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.leaveSpace()
-            self?.requestEvaluate(force: true, reason: "space changed")
+            guard let self else { return }
+            self.leaveSpace()
+            self.requestEvaluate(force: true, reason: "space changed")
         })
         observers.append(ws.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self?.displaysChanged(reason: "wake") }
@@ -121,7 +133,10 @@ final class Controller {
         pollTimer = Timer.scheduledTimer(withTimeInterval: settings.pollInterval, repeats: true) { [weak self] _ in
             self?.requestEvaluate(force: false, reason: "poll")
         }
+        let recovered = registry.recover(from: AppPaths.generated)
+        if !recovered.isEmpty { Log.info("rebuilt \(recovered.count) record(s) from the source stored with the processed files") }
         registry.namesWithoutDigest.forEach(rememberContent)
+        logDesktops()
         requestEvaluate(force: true, reason: "launch")
         prerender(reason: "launch")
     }
@@ -169,6 +184,7 @@ final class Controller {
     // MARK: - Evaluation
 
     private func evaluateAll(force: Bool, reason: String) {
+        guard !paused else { return }
         let spaces = SpaceTracker.shared.snapshot()
         var loaded = false
         var store: WallpaperStore?
@@ -258,7 +274,7 @@ final class Controller {
         }
 
         let wait = settleDelay - Date().timeIntervalSince(lastWallpaper[geo.uuid]?.changed ?? .distantPast)
-        if !settings.enabled || !settings.manages(geo) {
+        if !active || !settings.manages(geo) {
             guard processed != nil || !isOnScreen else {
                 if restored.contains(state.url.path) { keepOnScreen(state, screen: screen, geo: geo, spaceID: spaceID) }
                 return
@@ -434,7 +450,7 @@ final class Controller {
         change.keeping = true
         changes[geo.uuid] = change
         watchClosely(screen, geo)
-        keepListed(geo.displayID, state.url) { [weak self] ok in
+        keepListed(geo.displayID, state.url, spaceID) { [weak self] ok in
             guard let self else { return }
             if ok {
                 self.restored.remove(path)
@@ -580,12 +596,121 @@ final class Controller {
         Log.info("[\(geo.name)] \(message)")
     }
 
+    // MARK: - What the desktops show
+
+    /// Writes every desktop's picture and what NotchFit knows about it to the log, so that a problem can be traced
+    /// from the log alone.
+    func logDesktops() {
+        guard let spaces = SpaceTracker.shared.snapshot() else { Log.info("desktops: the Space list is unavailable"); return }
+        let store = WallpaperStore.load()
+        for screen in NSScreen.screens {
+            guard let geo = Screens.geometry(for: screen, settings: settings), let ds = spaces[geo.uuid] else { continue }
+            Log.info("[\(geo.name)] \(ds.all.count) desktop(s); NotchFit \(settings.manages(geo) ? "manages" : "does not manage") this screen")
+            for (i, space) in ds.all.enumerated() {
+                let mark = space == ds.current ? "*" : " "
+                guard let c = store?.choice(space: space, display: geo.uuid) else { Log.info("  \(mark)desktop \(i + 1): unknown"); continue }
+                guard c.isPlainImage, let url = c.url else { Log.info("  \(mark)desktop \(i + 1): \(c.isShuffle ? "rotating set" : c.provider)"); continue }
+                Log.info("  \(mark)desktop \(i + 1): \(describePicture(url))")
+            }
+        }
+    }
+
+    private func describePicture(_ url: URL) -> String {
+        let exists = FileManager.default.fileExists(atPath: url.path), name = url.lastPathComponent
+        let key = AppPaths.isGenerated(url) ? name : (exists ? ProcessedMark.name(in: url) : nil)
+        guard let key else { return "photo \(url.path)" + (exists ? "" : " (file missing)") }
+        guard let r = registry[key] else { return "processed \(name)\(exists ? "" : " (file missing)"), photo unknown" }
+        let photo = FileManager.default.fileExists(atPath: r.intent.original)
+        return "processed \(name)\(exists ? "" : " (file missing)") from \(r.intent.original)\(photo ? "" : " (photo missing)") [\(r.intent.placement.rawValue)]"
+    }
+
+    // MARK: - Quitting
+
+    /// Desktops on connected screens that show a processed picture whose photo NotchFit can put back.
+    func desktopsLeftToRestore() -> Int {
+        guard let spaces = SpaceTracker.shared.snapshot(), let store = WallpaperStore.load() else { return 0 }
+        var n = 0
+        for screen in NSScreen.screens {
+            guard let geo = Screens.geometry(for: screen, settings: settings), let ds = spaces[geo.uuid] else { continue }
+            for space in ds.all {
+                if space == ds.current { if let u = NSWorkspace.shared.desktopImageURL(for: screen), canRestore(u) { n += 1 } }
+                else if let c = store.choice(space: space, display: geo.uuid), c.isPlainImage, let u = c.url, canRestore(u) { n += 1 }
+            }
+        }
+        return n
+    }
+
+    private func canRestore(_ url: URL) -> Bool {
+        guard AppPaths.isGenerated(url), let r = registry[url.lastPathComponent] else { return false }
+        return FileManager.default.fileExists(atPath: r.intent.original)
+    }
+
+    /// "Quit NotchFit": puts the photo back on every desktop, as each is shown, then calls `onRestored`.
+    func beginQuit() {
+        guard !quitting else { return }
+        quitting = true
+        Log.info("quit chosen in the menu: putting the photos back; \(desktopsLeftToRestore()) desktop(s) to do")
+        lastSignature.removeAll()
+        requestEvaluate(force: true, reason: "quit")
+        quitTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.checkRestored() }
+    }
+
+    func cancelQuit() {
+        guard quitting else { return }
+        quitting = false
+        quitTimer?.invalidate()
+        quitTimer = nil
+        settingsChanged("quit cancelled")
+    }
+
+    private func checkRestored() {
+        guard quitting, !paused else { return }
+        let busy = changes.values.contains { !$0.arrived || $0.keeping }
+        let keeping = restored.contains { keepTries[$0, default: 0] < maxKeepTries }
+        guard !busy, !keeping, desktopsLeftToRestore() == 0 else { return }
+        quitTimer?.invalidate()
+        quitTimer = nil
+        Log.info("every desktop shows its photo again")
+        onRestored?()
+    }
+
+    // MARK: - Batches
+
+    /// Stops NotchFit from setting wallpapers until `release` or the end of the next batch.
+    func hold() { paused = true }
+
+    func release() {
+        paused = false
+        lastWallpaper.removeAll()
+        lastSignature.removeAll()
+        restored.removeAll()
+        keepTries.removeAll()
+        changes.removeAll()
+    }
+
+    /// Converts all desktops and "Your Photos" at once. Afterwards this controller goes on with single changes.
+    func runBatch(_ direction: Batch.Direction, stayPaused: Bool = false, completion: @escaping (Result<Batch.Report, Error>) -> Void) {
+        paused = true
+        changes.removeAll()
+        closeWatch.values.forEach { $0.invalidate() }
+        closeWatch.removeAll()
+        batch.run(direction) { [weak self] result in
+            guard let self else { return }
+            if !stayPaused {
+                self.release()
+                self.requestEvaluate(force: true, reason: "batch finished")
+                self.prerender(reason: "batch finished")
+            }
+            completion(result)
+        }
+    }
+
     // MARK: - Pre-rendering
 
     /// Renders the processed file for every Space (not only the visible one) in the background, so that
     /// switching to a Space only needs the set call. Uses the wallpaper store; does nothing if it is unreadable.
     func prerender(reason: String) {
-        guard settings.enabled, let spaces = SpaceTracker.shared.snapshot(), let store = WallpaperStore.load() else { return }
+        guard active, !paused, let spaces = SpaceTracker.shared.snapshot(), let store = WallpaperStore.load() else { return }
         var queued = 0
         var expected = Set<String>(), unread = Set<URL>()
         for screen in NSScreen.screens {
@@ -637,7 +762,7 @@ final class Controller {
     /// progress and recently written files. Skips the pass entirely when the store cannot be read or does not
     /// list the wallpapers on screen, since that would mean its format is not understood.
     private func cleanUnusedFiles() {
-        guard settings.enabled, let store = WallpaperStore.load() else { return }
+        guard active, !paused, let store = WallpaperStore.load() else { return }
         var keep = store.referencedGeneratedFiles()
         for screen in NSScreen.screens {
             guard let url = NSWorkspace.shared.desktopImageURL(for: screen), AppPaths.isGenerated(url) else { continue }

@@ -2,19 +2,22 @@
 # Signs the built app with the release certificate and packs it into the ZIP that is attached to a
 # GitHub Release.
 #   ./build.sh && ./package_release.sh
-# DIST_DIR sets the folder that holds NotchFit.app and receives the ZIP (default: build).
+# DIST_DIR sets the folder that receives the ZIP (default: build). STAGE_DIR is where build.sh left the app.
+# That copy is deleted afterwards, also when packing fails, so only the ZIP remains (see app_copies.sh).
 #
 # The version comes from the built app. The Homebrew tap expects this exact file
 # name, a single app at the top level and an arm64 executable.
 set -euo pipefail
 ROOT="${0:A:h}"
 cd "$ROOT"
+source "$ROOT/app_copies.sh"
 
 DIST_DIR="${DIST_DIR:-build}"
-APP="$DIST_DIR/NotchFit.app"
+APP="$STAGED_APP"
 BINARY="$APP/Contents/MacOS/NotchFit"
 
 [[ -d "$APP" ]] || { echo "Build the app first: ./build.sh" >&2; exit 1; }
+trap remove_staged EXIT
 
 plist_version() { /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$1"; }
 VERSION="$(plist_version "$APP/Contents/Info.plist")"
@@ -42,6 +45,10 @@ ZIP="$DIST_DIR/NotchFit-$VERSION.zip"
 codesign --verify --deep --strict "$APP"
 
 # Leave out Finder metadata; the signature is stored in regular files.
+mkdir -p "$DIST_DIR"
 ditto -c -k --norsrc --noextattr --noqtn --keepParent "$APP" "$ZIP"
 echo "packed $ZIP"
 shasum -a 256 "$ZIP"
+remove_staged
+# Publishing is the next step; catch copies that would stop an update first.
+check_other_copies

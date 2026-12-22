@@ -84,6 +84,32 @@ enum ProcessedMark {
     }
 }
 
+/// Where a processed file came from, kept with the file as an extended attribute, so that NotchFit can trace it back
+/// to its photo even if registry.json is lost. It is file system metadata on this Mac, not part of the picture.
+enum SourceTag {
+    static let attribute = "io.github.hawkiyc.NotchFit.source"
+
+    struct Info: Codable, Equatable {
+        var intent: Intent
+        var originalDigest: String
+    }
+
+    static func write(_ info: Info, to url: URL) {
+        guard let data = try? JSONEncoder().encode(info) else { return }
+        let result = data.withUnsafeBytes { setxattr(url.path, attribute, $0.baseAddress, data.count, 0, 0) }
+        if result != 0 { Log.error("cannot record the source of \(url.lastPathComponent): errno \(errno)") }
+    }
+
+    static func read(_ url: URL) -> Info? {
+        let size = getxattr(url.path, attribute, nil, 0, 0, 0)
+        guard size > 0, size < 65_536 else { return nil }
+        var data = Data(count: size)
+        let read = data.withUnsafeMutableBytes { getxattr(url.path, attribute, $0.baseAddress, size, 0, 0) }
+        guard read == size else { return nil }
+        return try? JSONDecoder().decode(Info.self, from: data)
+    }
+}
+
 enum RenderError: Error, CustomStringConvertible {
     case unreadable(String)
     case decodeFailed(String)
@@ -194,6 +220,8 @@ enum Renderer {
 
         guard let out = ctx.makeImage() else { throw RenderError.encodeFailed("image") }
         try write(out, to: dest, dpi: 72 * job.scale)
+        SourceTag.write(SourceTag.Info(intent: Intent(original: job.original, placement: job.placement, fill: job.fill),
+                                       originalDigest: job.originalDigest), to: dest)
         return dest
     }
 

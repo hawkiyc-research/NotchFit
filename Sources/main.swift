@@ -3,6 +3,8 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var controller: Controller?
     private var menu: StatusMenu?
+    private var flows: Flows?
+    private var answering = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Only one instance may manage wallpapers.
@@ -12,6 +14,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.terminate(nil)
             return
         }
+        let fm = FileManager.default
+        let usedBefore = fm.fileExists(atPath: AppPaths.registry.path)
+            || !((try? fm.contentsOfDirectory(atPath: AppPaths.generated.path)) ?? []).isEmpty
+            || UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?.isEmpty == false
         AppPaths.ensure()
         let settings = Settings.shared
         let workers = RenderQueue.workerCount(reservedCores: settings.reservedCores)
@@ -20,8 +26,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let controller = Controller(settings: settings, registry: Registry(), renders: RenderQueue(workers: workers.count),
                                     hashes: ContentHashes(workers: workers.count))
         self.controller = controller
-        menu = StatusMenu(settings: settings) { [weak controller] what in controller?.settingsChanged(what) }
+        let flows = Flows(controller: controller, settings: settings, usedBefore: usedBefore)
+        self.flows = flows
+        menu = StatusMenu(settings: settings, actions: flows.menuActions) { [weak flows] what in flows?.settingsChanged(what) }
         controller.start()
+        flows.launch()
+    }
+
+    /// The photos go back before NotchFit quits, whether the user chose that in the menu (see Flows) or another
+    /// program such as an installer asks for it. Only when logging out or shutting down NotchFit quits at once: that
+    /// must not be held up, and the desktops look the same after the next login.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if flows?.quittingByItself != true {
+            let event = NSAppleEventManager.shared().currentAppleEvent
+            let d = event?.attributeDescriptor(forKeyword: AEKeyword(0x7768793F))   // 'why?'
+            let reason = d.map { $0.enumCodeValue != 0 ? $0.enumCodeValue : $0.typeCodeValue }
+            let why: String
+            var sessionEnds = true
+            switch reason {
+            case 0x6C6F676F, 0x726C676F: why = "logging out"          // 'logo', 'rlgo'
+            case 0x72727374, 0x72657374: why = "restarting"           // 'rrst', 'rest'
+            case 0x7273646E, 0x73687574: why = "shutting down"        // 'rsdn', 'shut'
+            default: why = event == nil ? "unknown" : "another program"; sessionEnds = false
+            }
+            Log.info("asked to quit (\(why)); \(controller?.desktopsLeftToRestore() ?? 0) desktop(s) show a processed picture")
+            if !sessionEnds, let flows {
+                guard !answering else { return .terminateLater }
+                answering = true
+                flows.putBackBeforeQuitting { sender.reply(toApplicationShouldTerminate: true) }
+                return .terminateLater
+            }
+        }
+        return .terminateNow
     }
 
     /// Model identifier such as "Mac17,8"; only written to the log.
@@ -36,6 +72,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         false
     }
+}
+
+/// `NotchFit --batch <processed|repair|originals> [folder]`: runs one batch from the command line and prints the log.
+/// With a folder, it works on the copies Index.plist and YourPhotos.plist in it, and macOS's own files stay untouched.
+func batchOnly(_ args: [String]) -> Int32 {
+    let directions: [String: Batch.Direction] = ["processed": .processed(findLost: false), "repair": .processed(findLost: true), "originals": .originals]
+    guard args.count > 2, let direction = directions[args[2]] else { print("usage: NotchFit --batch <processed|repair|originals> [folder]"); return 2 }
+    Log.toStandardOutput = true
+    let registry = Registry()
+    var files = SystemFiles()
+    if args.count > 3 {
+        let folder = URL(fileURLWithPath: args[3], isDirectory: true)
+        files = SystemFiles(store: folder.appendingPathComponent("Index.plist"), list: folder.appendingPathComponent("YourPhotos.plist"),
+                            copies: folder.appendingPathComponent("Copies", isDirectory: true),
+                            backups: folder.appendingPathComponent("Backups", isDirectory: true), reload: { _ in print("(reload)") })
+        try? FileManager.default.createDirectory(at: files.copies, withIntermediateDirectories: true)
+        registry.readOnly = true
+    }
+    _ = NSApplication.shared
+    _ = registry.recover(from: AppPaths.generated)
+    let workers = RenderQueue.workerCount(reservedCores: Settings.shared.reservedCores).count
+    let batch = Batch(registry: registry, hashes: ContentHashes(workers: workers), renders: RenderQueue(workers: workers), settings: .shared, files: files)
+    let others = NSWorkspace.shared.runningApplications.filter { $0.bundleIdentifier == "io.github.hawkiyc.NotchFit" && $0.processIdentifier != getpid() }
+    guard args.count > 3 || others.isEmpty else { print("NotchFit is running; quit it first"); return 1 }
+    var code: Int32?
+    batch.run(direction) { if case .success = $0 { code = 0 } else { code = 1 } }
+    while code == nil { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+    return code!
 }
 
 /// Offline render for testing the layout without touching any wallpaper:
@@ -71,6 +135,9 @@ func offlineRender(_ args: [String]) -> Int32 {
 
 if CommandLine.arguments.count > 1 && CommandLine.arguments[1] == "--render" {
     exit(offlineRender(CommandLine.arguments))
+}
+if CommandLine.arguments.count > 1 && CommandLine.arguments[1] == "--batch" {
+    exit(batchOnly(CommandLine.arguments))
 }
 
 let app = NSApplication.shared

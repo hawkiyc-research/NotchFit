@@ -95,22 +95,26 @@ struct WallpaperStore {
         return names
     }
 
+    private static func decode(_ entry: [String: Any]) -> StoredChoice? { StoredChoice(entry: entry) }
+}
+
+extension StoredChoice {
     private static func plist(_ v: Any?) -> [String: Any]? {
         guard let data = v as? Data else { return nil }
         return try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
     }
 
-    private static func decode(_ entry: [String: Any]) -> StoredChoice? {
+    init?(entry: [String: Any]) {
         guard let desk = entry["Desktop"] as? [String: Any],
               let content = desk["Content"] as? [String: Any],
               let first = (content["Choices"] as? [[String: Any]])?.first,
               let provider = first["Provider"] as? String else { return nil }
         var url: URL?
-        if let cfg = plist(first["Configuration"]),
+        if let cfg = Self.plist(first["Configuration"]),
            let rel = (cfg["url"] as? [String: Any])?["relative"] as? String {
             url = URL(string: rel)?.standardizedFileURL
         }
-        let values = plist(content["EncodedOptionValues"])?["values"] as? [String: Any]
+        let values = Self.plist(content["EncodedOptionValues"])?["values"] as? [String: Any]
         let placementID = (((values?["placement"] as? [String: Any])?["picker"] as? [String: Any])?["_0"] as? [String: Any])?["id"] as? String
         var fill: RGBA?
         if let comps = ((((values?["color"] as? [String: Any])?["color"] as? [String: Any])?["_0"] as? [String: Any])?["color"] as? [String: Any])?["components"] as? [Double],
@@ -119,7 +123,7 @@ struct WallpaperStore {
         }
         let shuffle = content["Shuffle"]
         let isShuffle = !(shuffle == nil || (shuffle as? String) == "$null")
-        return StoredChoice(provider: provider, url: url, placementID: placementID, fill: fill, isShuffle: isShuffle)
+        self.init(provider: provider, url: url, placementID: placementID, fill: fill, isShuffle: isShuffle)
     }
 }
 

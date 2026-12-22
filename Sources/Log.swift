@@ -22,8 +22,12 @@ enum Log {
         write("ERROR", message)
     }
 
+    /// For `--batch`: lines go to standard output instead of the file.
+    static var toStandardOutput = false
+
     private static func write(_ level: String, _ message: String) {
         let line = "\(stamp.string(from: Date())) [\(level)] \(message)\n"
+        if toStandardOutput { queue.async { print(line, terminator: "") }; return }
         queue.async {
             let url = AppPaths.logFile
             let fm = FileManager.default

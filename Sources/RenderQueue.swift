@@ -116,6 +116,48 @@ final class Registry {
 
     var namesWithoutDigest: [String] { records.filter { $0.value.digest == nil }.map(\.key) }
 
+    /// Rebuilds missing records from the source each processed file carries (see SourceTag). Returns their names.
+    func recover(from folder: URL) -> [String] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        var found: [String] = []
+        for name in names where Cleanup.isProcessedFileName(name) && records[name] == nil {
+            let file = folder.appendingPathComponent(name)
+            guard let info = SourceTag.read(file) else { continue }
+            let modified = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date
+            records[name] = Record(intent: info.intent, applied: Applied.forIntent(info.intent), appliedStoreID: nil,
+                                   used: modified, originalDigest: info.originalDigest)
+            found.append(name)
+        }
+        if !found.isEmpty { save() }
+        return found
+    }
+
+    /// The most recently used record of a photo, by the photo's content.
+    func latest(originalDigest: String) -> (name: String, record: Record)? {
+        records.filter { $0.value.originalDigest == originalDigest }
+            .max { ($0.value.used ?? .distantPast) < ($1.value.used ?? .distantPast) }
+            .map { ($0.key, $0.value) }
+    }
+
+    func latest(originalPath: String) -> (name: String, record: Record)? {
+        records.filter { $0.value.intent.original == originalPath }
+            .max { ($0.value.used ?? .distantPast) < ($1.value.used ?? .distantPast) }
+            .map { ($0.key, $0.value) }
+    }
+
+    /// Marks the photo's own entry in "Your Photos" as replaced (or not) for every record of that photo.
+    func setReplaced(originalDigest: String, _ value: Bool) {
+        for (name, record) in records where record.originalDigest == originalDigest { records[name]?.replaced = value ? true : nil }
+        save()
+    }
+
+    func updateAll(_ change: (String, inout Record) -> Void) {
+        for name in records.keys { change(name, &records[name]!) }
+        save()
+    }
+
+    var allNames: [String] { Array(records.keys) }
+
     /// Whether the photo's own entry in "Your Photos" has already been replaced.
     func isReplaced(originalDigest: String) -> Bool {
         records.values.contains { $0.originalDigest == originalDigest && $0.replaced == true }
@@ -146,7 +188,11 @@ final class Registry {
         return drop.count
     }
 
+    /// For batches on copies (see `batchOnly`): records change in memory only.
+    var readOnly = false
+
     private func save() {
+        guard !readOnly else { return }
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted, .sortedKeys]
         guard let data = try? enc.encode(records) else { return }

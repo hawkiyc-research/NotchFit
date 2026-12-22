@@ -2,8 +2,27 @@ import AppKit
 import ServiceManagement
 
 /// Text in the language macOS chose for the app (Resources/*.lproj). The key is the English text.
-private func localized(_ text: String) -> String {
+func localized(_ text: String) -> String {
     Bundle.main.localizedString(forKey: text, value: nil, table: nil)
+}
+
+/// Localized text with numbers or names filled in.
+func localized(_ text: String, _ args: CVarArg...) -> String {
+    String(format: localized(text), arguments: args)
+}
+
+/// What the menu offers besides the settings, and what NotchFit is busy with.
+struct MenuActions {
+    enum Status {
+        case normal
+        case working
+        case quitting(left: Int)
+    }
+    var status: () -> Status
+    var quit: () -> Void
+    var quitNow: () -> Void
+    var cancelQuit: () -> Void
+    var repair: () -> Void
 }
 
 /// Menu bar icon and its menu. The menu is rebuilt each time it opens so it always shows current state.
@@ -12,9 +31,11 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private let item: NSStatusItem
     private let settings: Settings
     private let onChange: (String) -> Void
+    private let actions: MenuActions
 
-    init(settings: Settings, onChange: @escaping (String) -> Void) {
+    init(settings: Settings, actions: MenuActions, onChange: @escaping (String) -> Void) {
         self.settings = settings
+        self.actions = actions
         self.onChange = onChange
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.autosaveName = Self.autosaveName
@@ -31,6 +52,22 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+        switch actions.status() {
+        case .quitting(let left):
+            menu.addItem(note(localized("Putting Back Photos Before Quitting")))
+            if left > 0 { menu.addItem(note(localized("Desktops left: %d (switch to them)", left))) }
+            menu.addItem(.separator())
+            menu.addItem(button("Don’t Quit", actions.cancelQuit))
+            menu.addItem(button("Quit Now", actions.quitNow))
+            return
+        case .working:
+            menu.addItem(note(localized("Changing Wallpapers…")))
+            menu.addItem(.separator())
+            menu.addItem(button("Quit Now", actions.quitNow))
+            return
+        case .normal:
+            break
+        }
 
         menu.addItem(toggle("Enabled", settings.enabled) { [unowned self] in
             settings.enabled.toggle(); onChange("enabled=\(settings.enabled)")
@@ -81,9 +118,26 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         })
 
         menu.addItem(.separator())
-        let quit = NSMenuItem(title: localized("Quit NotchFit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        quit.target = NSApp
+        let repair = button("Repair “Your Photos”…", actions.repair)
+        repair.isEnabled = settings.enabled
+        menu.addItem(repair)
+
+        menu.addItem(.separator())
+        let quit = button("Quit NotchFit", actions.quit)
+        quit.keyEquivalent = "q"
         menu.addItem(quit)
+    }
+
+    private func note(_ text: String) -> NSMenuItem {
+        let mi = NSMenuItem(title: text, action: nil, keyEquivalent: "")
+        mi.isEnabled = false
+        return mi
+    }
+
+    private func button(_ title: String, _ run: @escaping () -> Void) -> NSMenuItem {
+        let mi = toggle(title, false, run)
+        mi.state = .off
+        return mi
     }
 
     // MARK: - Helpers
